@@ -536,3 +536,57 @@ body {
 .num-format {
   text-align: right;
 }
+#estimated-savings {
+  text-align: right;
+  vertical-align: middle;
+}
+
+#estimated-savings > span:first-child {
+  display: block;
+}
+
+#estimated-savings .fixed-source-badge {
+  margin-top: 4px;
+}
+
+#daily-body td:nth-child(4) input {
+  text-align: right;
+}
+
+
+
+.fixed-formula-note {
+  display: block;
+  width: fit-content;
+  margin-left: auto;
+  margin-top: 6px;
+  padding: 2px px;
+  border-radius: 3px;
+  font-size: 0.78em;
+  font-weight: 600;
+  text-align: center;
+  background-color: rgba(16, 69, 104, 0.12);
+  color: inherit;
+  user-select: none;
+  pointer-events: none;
+}
+
+body.dark-mode .fixed-formula-note {
+  background-color:rgba(56, 202, 63, 0.452);
+}
+
+.col-day {
+  width: 20%;
+}
+
+.col-daily-amount {
+  width: 24%;
+}
+
+.col-daily-income {
+  width: 24%;
+}
+
+.col-item {
+  width: 32%;
+}

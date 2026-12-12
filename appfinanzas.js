@@ -36,6 +36,7 @@ function buildDailyItems(year, monthIndex, existingDaily = []) {
     return {
       day: `${String(dayNum).padStart(2, "0")}-${shortName}`,
       amount: Number(prev.amount) || 0,
+      income: Number(prev.income) || 0,
       item: prev.item || "",
       color: prev.color || "",
       entries: Array.isArray(prev.entries) ? prev.entries : []
@@ -649,9 +650,31 @@ function renderDaily() {
       tdItem.appendChild(tagsRow);
     }
 
+    const tdDailyIncome = document.createElement("td");
+    const inputDailyIncome = document.createElement("input");
+    inputDailyIncome.type = "text";
+    inputDailyIncome.inputMode = "numeric";
+    inputDailyIncome.value = formatInputNumber(row.income);
+    inputDailyIncome.onfocus = () => {
+      recordDailyHistory();
+      inputDailyIncome.value = row.income ? String(row.income) : "";
+    };
+    inputDailyIncome.oninput = (e) => {
+      sheet.dailyItems[index].income = parseRawNumber(e.target.value);
+      saveState();
+    };
+    inputDailyIncome.onblur = (e) => {
+      const val = parseRawNumber(e.target.value);
+      sheet.dailyItems[index].income = val;
+      e.target.value = formatInputNumber(val);
+      saveState();
+    };
+    tdDailyIncome.appendChild(inputDailyIncome);
+
     tr.appendChild(tdDay);
     tr.appendChild(tdAmount);
     tr.appendChild(tdItem);
+    tr.appendChild(tdDailyIncome);
     tbody.appendChild(tr);
   });
 }
@@ -661,25 +684,30 @@ function renderTotals() {
   const totalExpenses = sheet.fixedItems.reduce((acc, r) => acc + (Number(r.amount) || 0), 0);
   const totalIncome = sheet.fixedItems.reduce((acc, r) => acc + (Number(r.income) || 0), 0);
   const totalDaily = sheet.dailyItems.reduce((acc, r) => acc + (Number(r.amount) || 0), 0);
+  const totalDailyIncome = sheet.dailyItems.reduce((acc, r) => acc + (Number(r.income) || 0), 0);
 
   // Casilla amarilla junto a Total gastos: Ingreso mensual - Total gastos fijos
   const disponibleTrasFijos = totalIncome - totalExpenses;
 
-  // Ahorro estimado con arrastre de meses anteriores
+  // Remanente de "Queda salario" de meses anteriores al mes actual
   const sortedKeys = Object.keys(appState.sheets).sort();
-  let ahorroAcumulado = 0;
+  let remanenteSalarioAnterior = 0;
   for (const key of sortedKeys) {
-    const s = appState.sheets[key];
-    const sExpenses = (s.fixedItems || []).reduce((acc, r) => acc + (Number(r.amount) || 0), 0);
-    const sIncome = (s.fixedItems || []).reduce((acc, r) => acc + (Number(r.income) || 0), 0);
-    ahorroAcumulado += (sIncome - sExpenses);
     if (key === appState.currentMonthKey) {
       break;
     }
+    const s = appState.sheets[key];
+    const sIncome = (s.fixedItems || []).reduce((acc, r) => acc + (Number(r.income) || 0), 0);
+    const sDaily = (s.dailyItems || []).reduce((acc, r) => acc + (Number(r.amount) || 0), 0);
+    const sDailyIncome = (s.dailyItems || []).reduce((acc, r) => acc + (Number(r.income) || 0), 0);
+    remanenteSalarioAnterior += (sIncome + sDailyIncome - sDaily);
   }
 
-  // Monitoreo diario independiente: Ingreso mensual - Total gastos diarios
-  const restanteDiario = totalIncome - totalDaily;
+  // Ahorro estimado total: ahorro del mes + remanente de "Queda salario" de meses anteriores
+  const ahorroEstimadoTotal = disponibleTrasFijos + remanenteSalarioAnterior;
+
+  // Monitoreo diario independiente: Ingreso mensual + Ingreso diario - Total gastos diarios
+  const restanteDiario = totalIncome + totalDailyIncome - totalDaily;
 
   const elTotalExpenses = document.getElementById("total-expenses");
   const elTotalIncome = document.getElementById("total-income");
@@ -696,7 +724,21 @@ function renderTotals() {
     elTotalIncome.classList.add("val-ahorro");
   }
   if (elEstimatedSavings) {
-    elEstimatedSavings.textContent = formatCOP(ahorroAcumulado);
+    elEstimatedSavings.innerHTML = "";
+
+    const amountSpan = document.createElement("span");
+    amountSpan.textContent = formatCOP(ahorroEstimadoTotal);
+
+    const badge = document.createElement("span");
+    badge.className = "fixed-source-badge";
+
+    const formulaNote = document.createElement("span");
+    formulaNote.className = "fixed-formula-note";
+    formulaNote.textContent = `Sobró del mes (${formatCOP(disponibleTrasFijos)}) + Quedó del mes anterior (${formatCOP(remanenteSalarioAnterior)})`;
+
+    elEstimatedSavings.appendChild(amountSpan);
+    elEstimatedSavings.appendChild(badge);
+    elEstimatedSavings.appendChild(formulaNote);
     elEstimatedSavings.classList.add("val-ahorro");
   }
   if (elDailyTotal) {

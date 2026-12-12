@@ -77,7 +77,7 @@
           </tr>
           <tr class="summary-row summary-savings">
             <td>Ahorro estimado</td>
-            <td id="estimated-savings" colspan="2" class="num-format">$ 0</td>
+            <td id="estimated-savings" colspan="2" class="val-ahorro"></td>
           </tr>
         </tfoot>
       </table>
@@ -101,16 +101,17 @@
       <table>
         <thead>
           <tr>
-            <th class="th-daily col-day">Dias</th>
-            <th class="th-daily col-daily-amount">Gastos Diarios</th>
-            <th class="th-daily col-item">Que compraste?</th>
-          </tr>
+  <th class="th-daily col-day">Dias</th>
+  <th class="th-daily col-daily-amount">Gastos Diarios</th>
+  <th class="th-daily col-item">Que compraste?</th>
+  <th class="th-daily col-daily-income">Ingreso diario</th>
+</tr>
         </thead>
         <tbody id="daily-body"></tbody>
       </table>
     </section>
 
-    <section class="card">
+    <!--<section class="card">
       <div class="card-header">
         <span class="card-title">Consejos y asesor IA</span>
         <button type="button" class="btn btn-primary" onclick="generateLocalTips()">Analizar</button>
@@ -127,7 +128,7 @@
         <div id="ai-response" class="ai-output"></div>
       </div>
     </section>
-  </div>
+  </div> -->
 
   <script src="appfinanzas.js"></script>
 </body>
