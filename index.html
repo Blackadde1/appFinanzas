@@ -18,6 +18,7 @@
       <div class="month-controls">
         <button type="button" class="btn" id="theme-toggle-btn" onclick="toggleDarkMode()">Modo oscuro</button>
         <button type="button" class="btn" onclick="toggleOptionsPanel()">Opciones</button>
+        <button type="button" class="btn" id="reset-defaults-btn">Restablecer predeterminado</button>
       </div>
     </header>
 
@@ -53,7 +54,11 @@
     <section class="card">
       <div class="card-header">
         <span id="monthly-title" class="card-title">Planeacion mensual</span>
-        <button type="button" class="btn" onclick="addFixedRow()">+ Rubro</button>
+        <div class="month-controls">
+          <button type="button" class="btn btn-sm" id="undo-monthly-btn">Deshacer</button>
+          <button type="button" class="btn btn-sm" id="redo-monthly-btn">Rehacer</button>
+          <button type="button" class="btn" onclick="addFixedRow()">+ Rubro</button>
+        </div>
       </div>
       <table>
         <thead>
@@ -81,7 +86,11 @@
     <section class="card">
       <div class="card-header">
         <span id="daily-title" class="card-title">Monitoreo diario</span>
-        <span id="daily-total" class="daily-total-label">Total diario: $ 0</span>
+        <div class="month-controls">
+          <span id="daily-total" class="daily-total-label">Total diario: $ 0</span>
+          <button type="button" class="btn btn-sm" id="undo-daily-btn">Deshacer</button>
+          <button type="button" class="btn btn-sm" id="redo-daily-btn">Rehacer</button>
+        </div>
       </div>
 
       <div class="clock-box">

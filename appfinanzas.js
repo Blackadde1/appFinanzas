@@ -5,6 +5,11 @@ const MONTH_NAMES = [
   "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
 ];
 
+const historyStacks = {
+  monthly: { undo: [], redo: [] },
+  daily: { undo: [], redo: [] }
+};
+let isApplyingHistory = false;
 
 function getMonthKey(year, monthIndex) {
   return `${year}-${String(monthIndex + 1).padStart(2, "0")}`;
@@ -40,10 +45,10 @@ function buildDailyItems(year, monthIndex, existingDaily = []) {
 
 function createMonthSheet(year, monthIndex, sourceFixed = null) {
   const defaultFixed = [
-    { name: "Comida", amount: 300000, income: 1750000, color: "#f8d7da" },
-    { name: "Internet", amount: 150000, income: 0, color: "#f8d7da" },
-    { name: "Plan", amount: 15000, income: 0, color: "#f8d7da" },
-    { name: "Aseo personal", amount: 30000, income: 0, color: "#f8d7da" }
+    { name: "Comida", amount: 0, income: 0, color: "#f8d7da" },
+    { name: "Internet", amount: 0, income: 0, color: "#f8d7da" },
+    { name: "Plan", amount: 0, income: 0, color: "#f8d7da" },
+    { name: "Aseo personal", amount: 0, income: 0, color: "#f8d7da" }
   ];
 
   const fixedItems = sourceFixed
@@ -104,6 +109,135 @@ function getCurrentSheet() {
   return appState.sheets[appState.currentMonthKey];
 }
 
+function snapshotMonthly() {
+  const sheet = getCurrentSheet();
+  return JSON.parse(JSON.stringify(sheet.fixedItems || []));
+}
+
+function snapshotDaily() {
+  const sheet = getCurrentSheet();
+  return JSON.parse(JSON.stringify(sheet.dailyItems || []));
+}
+
+function recordMonthlyHistory() {
+  if (isApplyingHistory) return;
+  const snap = snapshotMonthly();
+  const last = historyStacks.monthly.undo[historyStacks.monthly.undo.length - 1];
+  if (JSON.stringify(last) !== JSON.stringify(snap)) {
+    historyStacks.monthly.undo.push(snap);
+    historyStacks.monthly.redo = [];
+    updateHistoryButtons();
+  }
+}
+
+function recordDailyHistory() {
+  if (isApplyingHistory) return;
+  const snap = snapshotDaily();
+  const last = historyStacks.daily.undo[historyStacks.daily.undo.length - 1];
+  if (JSON.stringify(last) !== JSON.stringify(snap)) {
+    historyStacks.daily.undo.push(snap);
+    historyStacks.daily.redo = [];
+    updateHistoryButtons();
+  }
+}
+
+function undoMonthly() {
+  if (!historyStacks.monthly.undo.length) return;
+  const sheet = getCurrentSheet();
+  historyStacks.monthly.redo.push(snapshotMonthly());
+  isApplyingHistory = true;
+  sheet.fixedItems = historyStacks.monthly.undo.pop();
+  saveState();
+  renderMonthly();
+  isApplyingHistory = false;
+  updateHistoryButtons();
+}
+
+function redoMonthly() {
+  if (!historyStacks.monthly.redo.length) return;
+  const sheet = getCurrentSheet();
+  historyStacks.monthly.undo.push(snapshotMonthly());
+  isApplyingHistory = true;
+  sheet.fixedItems = historyStacks.monthly.redo.pop();
+  saveState();
+  renderMonthly();
+  isApplyingHistory = false;
+  updateHistoryButtons();
+}
+
+function undoDaily() {
+  if (!historyStacks.daily.undo.length) return;
+  const sheet = getCurrentSheet();
+  historyStacks.daily.redo.push(snapshotDaily());
+  isApplyingHistory = true;
+  sheet.dailyItems = historyStacks.daily.undo.pop();
+  saveState();
+  renderDaily();
+  isApplyingHistory = false;
+  updateHistoryButtons();
+}
+
+function redoDaily() {
+  if (!historyStacks.daily.redo.length) return;
+  const sheet = getCurrentSheet();
+  historyStacks.daily.undo.push(snapshotDaily());
+  isApplyingHistory = true;
+  sheet.dailyItems = historyStacks.daily.redo.pop();
+  saveState();
+  renderDaily();
+  isApplyingHistory = false;
+  updateHistoryButtons();
+}
+
+function updateHistoryButtons() {
+  const uM = document.getElementById("undo-monthly-btn");
+  const rM = document.getElementById("redo-monthly-btn");
+  const uD = document.getElementById("undo-daily-btn");
+  const rD = document.getElementById("redo-daily-btn");
+  if (uM) uM.disabled = historyStacks.monthly.undo.length === 0;
+  if (rM) rM.disabled = historyStacks.monthly.redo.length === 0;
+  if (uD) uD.disabled = historyStacks.daily.undo.length === 0;
+  if (rD) rD.disabled = historyStacks.daily.redo.length === 0;
+}
+
+function resetSheetToDefaults() {
+  const confirmed = window.confirm(
+    "¿Seguro que deseas vaciar y restablecer a predeterminado los valores y colores de las celdas de este mes?"
+  );
+  if (!confirmed) return;
+
+  recordMonthlyHistory();
+  recordDailyHistory();
+
+  const sheet = getCurrentSheet();
+  const fresh = createMonthSheet(sheet.year, sheet.monthIndex);
+  sheet.fixedItems = fresh.fixedItems.map((item) => ({
+    ...item,
+    color: ""
+  }));
+  sheet.dailyItems = fresh.dailyItems.map((dayRow) => ({
+    ...dayRow,
+    color: ""
+  }));
+
+  saveState();
+  renderAll();
+}
+
+function bindToolbarActions() {
+  const resetBtn = document.getElementById("reset-defaults-btn");
+  const uM = document.getElementById("undo-monthly-btn");
+  const rM = document.getElementById("redo-monthly-btn");
+  const uD = document.getElementById("undo-daily-btn");
+  const rD = document.getElementById("redo-daily-btn");
+
+  if (resetBtn) resetBtn.onclick = resetSheetToDefaults;
+  if (uM) uM.onclick = undoMonthly;
+  if (rM) rM.onclick = redoMonthly;
+  if (uD) uD.onclick = undoDaily;
+  if (rD) rD.onclick = redoDaily;
+}
+
 function formatCOP(value) {
   const num = Number(value) || 0;
   return "$ " + num.toLocaleString("es-CO", { maximumFractionDigits: 0 });
@@ -145,6 +279,8 @@ function renderMonthSelector() {
 function switchMonth(key) {
   if (appState.sheets[key]) {
     appState.currentMonthKey = key;
+    historyStacks.monthly = { undo: [], redo: [] };
+    historyStacks.daily = { undo: [], redo: [] };
     saveState();
     renderAll();
   }
@@ -163,6 +299,8 @@ function createNextMonthSheet() {
     appState.sheets[nextKey] = createMonthSheet(nextYear, nextMonth, current.fixedItems);
   }
   appState.currentMonthKey = nextKey;
+  historyStacks.monthly = { undo: [], redo: [] };
+  historyStacks.daily = { undo: [], redo: [] };
   saveState();
   renderAll();
 }
@@ -193,12 +331,11 @@ function renderMonthly() {
     const inputName = document.createElement("input");
     inputName.type = "text";
     inputName.value = row.name;
+    inputName.onfocus = () => recordMonthlyHistory();
     inputName.oninput = (e) => {
       sheet.fixedItems[index].name = e.target.value;
       saveState();
     };
-
-   
 
     const btnDel = document.createElement("button");
     btnDel.type = "button";
@@ -216,6 +353,7 @@ function renderMonthly() {
     const inputExpense = document.createElement("input");
     inputExpense.type = "number";
     inputExpense.value = row.amount;
+    inputExpense.onfocus = () => recordMonthlyHistory();
     inputExpense.oninput = (e) => {
       sheet.fixedItems[index].amount = parseFloat(e.target.value) || 0;
       saveState();
@@ -236,6 +374,7 @@ function renderMonthly() {
     const inputIncome = document.createElement("input");
     inputIncome.type = "number";
     inputIncome.value = row.income;
+    inputIncome.onfocus = () => recordMonthlyHistory();
     inputIncome.oninput = (e) => {
       const val = parseFloat(e.target.value) || 0;
       sheet.fixedItems[index].income = val;
@@ -252,6 +391,7 @@ function renderMonthly() {
 }
 
 function removeFixedRow(index) {
+  recordMonthlyHistory();
   const sheet = getCurrentSheet();
   sheet.fixedItems.splice(index, 1);
   saveState();
@@ -259,6 +399,7 @@ function removeFixedRow(index) {
 }
 
 function addFixedRow() {
+  recordMonthlyHistory();
   const sheet = getCurrentSheet();
   sheet.fixedItems.push({
     name: "Nuevo rubro",
@@ -294,6 +435,8 @@ function addDailyAmountValue(dayIndex) {
   const cleanNum = parseFloat(String(rawInput).replace(/[^0-9.-]/g, ""));
   if (Number.isNaN(cleanNum)) return;
 
+  recordDailyHistory();
+
   if (Array.isArray(row.entries) && row.entries.length > 0) {
     row.entries.push({
       id: Date.now() + Math.random(),
@@ -323,6 +466,8 @@ function addDailyTagEntry(dayIndex) {
   if (amountInput === null) return;
   const amount = parseFloat(String(amountInput).replace(/[^0-9.-]/g, "")) || 0;
 
+  recordDailyHistory();
+
   if (!Array.isArray(row.entries)) {
     row.entries = [];
   }
@@ -350,6 +495,8 @@ function removeDailyTagEntry(dayIndex, entryId) {
   const sheet = getCurrentSheet();
   const row = sheet.dailyItems[dayIndex];
   if (!row || !Array.isArray(row.entries)) return;
+
+  recordDailyHistory();
 
   row.entries = row.entries.filter((entry) => entry.id !== entryId);
   if (row.entries.length > 0) {
@@ -386,6 +533,7 @@ function renderDaily() {
     colorPicker.type = "color";
     colorPicker.value = row.color || "#ffffff";
     colorPicker.title = "Color del dia";
+    colorPicker.onfocus = () => recordDailyHistory();
     colorPicker.oninput = (e) => {
       sheet.dailyItems[index].color = e.target.value;
       applyRowTint(tr, e.target.value);
@@ -396,30 +544,27 @@ function renderDaily() {
     flexDay.appendChild(colorPicker);
     tdDay.appendChild(flexDay);
 
-   const tdAmount = document.createElement("td");
+    const tdAmount = document.createElement("td");
     const inputAmount = document.createElement("input");
     inputAmount.type = "number";
     inputAmount.value = row.amount;
+    inputAmount.onfocus = () => recordDailyHistory();
     inputAmount.oninput = (e) => {
       sheet.dailyItems[index].amount = parseFloat(e.target.value) || 0;
       sheet.dailyItems[index].entries = [];
       saveState();
     };
     tdAmount.appendChild(inputAmount);
-    
-
-   
 
     const tdItem = document.createElement("td");
     const wrapItem = document.createElement("div");
     wrapItem.className = "daily-cell-wrap";
 
-    
-
     const inputItem = document.createElement("input");
     inputItem.type = "text";
     inputItem.value = row.item;
     inputItem.placeholder = "Detalle";
+    inputItem.onfocus = () => recordDailyHistory();
     inputItem.oninput = (e) => {
       sheet.dailyItems[index].item = e.target.value;
       saveState();
@@ -758,6 +903,8 @@ function handleImportBackup(event) {
         return;
       }
       appState = imported;
+      historyStacks.monthly = { undo: [], redo: [] };
+      historyStacks.daily = { undo: [], redo: [] };
       saveState();
       renderAll();
     } catch (err) {
@@ -812,6 +959,8 @@ function renderAll() {
   renderDaily();
   renderTotals();
   renderOptionsState();
+  bindToolbarActions();
+  updateHistoryButtons();
 }
 
 renderAll();

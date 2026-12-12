@@ -5,31 +5,31 @@
   --text-main: #1f242d;
   --text-muted: #000000;
   --border-soft: #e2e6ec;
-  --header-monthly: #dfe6f2;
+  --header-monthly: #5286e7;
   --header-daily: #7340d1;
   --accent-muted: #4a5568;
   --accent-text: #ffffff;
   --summary-exp: #f7d6d6;
-  --summary-inc: #d6f0e0;
+  --summary-inc: #21994f;
   --summary-sav: #f7ebc6;
-  --summary-tot-lbl: #e6ecf5;
+  --summary-tot-lbl: #5286e7;
 }
 
 body.dark-mode {
-  --bg-app: #12151a;
-  --bg-card: #191d24;
+  --bg-app: #99a7c0;
+  --bg-card: #3e4a5f;
   --bg-subtle: #20252e;
   --text-main: #e6eaf0;
-  --text-muted: #000103;
+  --text-muted: #e8eaee;
   --border-soft: #2b323f;
-  --header-monthly: #273244;
-  --header-daily: #312944;
+  --header-monthly: #5286e7;
+  --header-daily: #604a92;
   --accent-muted: #5a677d;
-  --accent-text: #f8fafc;
+  --accent-text: #eaeef1;
   --summary-exp: #4a282c;
   --summary-inc: #214431;
   --summary-sav: #f0b113;
-  --summary-tot-lbl: #252d3b;
+  --summary-tot-lbl: #5286e7;
 
   
 }
@@ -420,7 +420,7 @@ input[type="color"] {
 }
 
 .dark-custom-tint {
-  color: #1f242d;
+  color: #314e83;
 }
 
 .daily-cell-wrap {
