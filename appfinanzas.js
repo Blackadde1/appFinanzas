@@ -186,7 +186,6 @@ function renderMonthly() {
     const tr = document.createElement("tr");
 
     const tdName = document.createElement("td");
-    applyRowTint(tdName, row.color);
 
     const flexName = document.createElement("div");
     flexName.className = "cell-flex";
@@ -199,15 +198,7 @@ function renderMonthly() {
       saveState();
     };
 
-    const colorPicker = document.createElement("input");
-    colorPicker.type = "color";
-    colorPicker.value = row.color || "#f8d7da";
-    colorPicker.title = "Color de casilla";
-    colorPicker.oninput = (e) => {
-      sheet.fixedItems[index].color = e.target.value;
-      applyRowTint(tdName, e.target.value);
-      saveState();
-    };
+   
 
     const btnDel = document.createElement("button");
     btnDel.type = "button";
@@ -217,11 +208,11 @@ function renderMonthly() {
     btnDel.onclick = () => removeFixedRow(index);
 
     flexName.appendChild(inputName);
-    flexName.appendChild(colorPicker);
     flexName.appendChild(btnDel);
     tdName.appendChild(flexName);
 
     const tdExpense = document.createElement("td");
+    tdExpense.className = "val-gasto";
     const inputExpense = document.createElement("input");
     inputExpense.type = "number";
     inputExpense.value = row.amount;
@@ -232,11 +223,23 @@ function renderMonthly() {
     tdExpense.appendChild(inputExpense);
 
     const tdIncome = document.createElement("td");
+    const updateIncomeCellColor = (val) => {
+      tdIncome.classList.remove("val-ingreso", "val-na");
+      if ((Number(val) || 0) > 0) {
+        tdIncome.classList.add("val-ingreso");
+      } else {
+        tdIncome.classList.add("val-na");
+      }
+    };
+    updateIncomeCellColor(row.income);
+
     const inputIncome = document.createElement("input");
     inputIncome.type = "number";
     inputIncome.value = row.income;
     inputIncome.oninput = (e) => {
-      sheet.fixedItems[index].income = parseFloat(e.target.value) || 0;
+      const val = parseFloat(e.target.value) || 0;
+      sheet.fixedItems[index].income = val;
+      updateIncomeCellColor(val);
       saveState();
     };
     tdIncome.appendChild(inputIncome);
@@ -403,12 +406,15 @@ function renderDaily() {
       saveState();
     };
     tdAmount.appendChild(inputAmount);
+    
 
    
 
     const tdItem = document.createElement("td");
     const wrapItem = document.createElement("div");
     wrapItem.className = "daily-cell-wrap";
+
+    
 
     const inputItem = document.createElement("input");
     inputItem.type = "text";
@@ -468,12 +474,47 @@ function renderTotals() {
   const totalExpenses = sheet.fixedItems.reduce((acc, r) => acc + (Number(r.amount) || 0), 0);
   const totalIncome = sheet.fixedItems.reduce((acc, r) => acc + (Number(r.income) || 0), 0);
   const totalDaily = sheet.dailyItems.reduce((acc, r) => acc + (Number(r.amount) || 0), 0);
-  const savings = totalIncome - (totalExpenses + totalDaily);
 
-  document.getElementById("total-expenses").textContent = formatCOP(totalExpenses);
-  document.getElementById("total-income").textContent = formatCOP(totalIncome);
-  document.getElementById("estimated-savings").textContent = formatCOP(savings);
-  document.getElementById("daily-total").textContent = "Total diario: " + formatCOP(totalDaily);
+  // Casilla amarilla junto a Total gastos: Ingreso mensual - Total gastos fijos
+  const disponibleTrasFijos = totalIncome - totalExpenses;
+
+  // Ahorro estimado con arrastre de meses anteriores
+  const sortedKeys = Object.keys(appState.sheets).sort();
+  let ahorroAcumulado = 0;
+  for (const key of sortedKeys) {
+    const s = appState.sheets[key];
+    const sExpenses = (s.fixedItems || []).reduce((acc, r) => acc + (Number(r.amount) || 0), 0);
+    const sIncome = (s.fixedItems || []).reduce((acc, r) => acc + (Number(r.income) || 0), 0);
+    ahorroAcumulado += (sIncome - sExpenses);
+    if (key === appState.currentMonthKey) {
+      break;
+    }
+  }
+
+  // Monitoreo diario independiente: Ingreso mensual - Total gastos diarios
+  const restanteDiario = totalIncome - totalDaily;
+
+  const elTotalExpenses = document.getElementById("total-expenses");
+  const elTotalIncome = document.getElementById("total-income");
+  const elEstimatedSavings = document.getElementById("estimated-savings");
+  const elDailyTotal = document.getElementById("daily-total");
+
+  if (elTotalExpenses) {
+    elTotalExpenses.textContent = formatCOP(totalExpenses);
+    elTotalExpenses.classList.add("val-gasto");
+  }
+  if (elTotalIncome) {
+    elTotalIncome.textContent = formatCOP(disponibleTrasFijos);
+    elTotalIncome.classList.remove("val-ingreso");
+    elTotalIncome.classList.add("val-ahorro");
+  }
+  if (elEstimatedSavings) {
+    elEstimatedSavings.textContent = formatCOP(ahorroAcumulado);
+    elEstimatedSavings.classList.add("val-ahorro");
+  }
+  if (elDailyTotal) {
+    elDailyTotal.textContent = `Total diario: ${formatCOP(totalDaily)} | Queda salario: ${formatCOP(restanteDiario)}`;
+  }
 }
 
 function updateClock() {
