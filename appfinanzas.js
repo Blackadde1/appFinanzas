@@ -243,6 +243,17 @@ function formatCOP(value) {
   return "$ " + num.toLocaleString("es-CO", { maximumFractionDigits: 0 });
 }
 
+function formatInputNumber(value) {
+  const num = Number(value) || 0;
+  return num.toLocaleString("es-CO", { maximumFractionDigits: 0 });
+}
+
+function parseRawNumber(rawValue) {
+  const cleaned = String(rawValue || "").replace(/[^0-9-]/g, "");
+  const parsed = parseFloat(cleaned);
+  return Number.isNaN(parsed) ? 0 : parsed;
+}
+
 function applyTheme() {
   document.body.classList.toggle("dark-mode", Boolean(appState.darkMode));
   const btn = document.getElementById("theme-toggle-btn");
@@ -351,11 +362,21 @@ function renderMonthly() {
     const tdExpense = document.createElement("td");
     tdExpense.className = "val-gasto";
     const inputExpense = document.createElement("input");
-    inputExpense.type = "number";
-    inputExpense.value = row.amount;
-    inputExpense.onfocus = () => recordMonthlyHistory();
+    inputExpense.type = "text";
+    inputExpense.inputMode = "numeric";
+    inputExpense.value = formatInputNumber(row.amount);
+    inputExpense.onfocus = () => {
+      recordMonthlyHistory();
+      inputExpense.value = row.amount ? String(row.amount) : "";
+    };
     inputExpense.oninput = (e) => {
-      sheet.fixedItems[index].amount = parseFloat(e.target.value) || 0;
+      sheet.fixedItems[index].amount = parseRawNumber(e.target.value);
+      saveState();
+    };
+    inputExpense.onblur = (e) => {
+      const val = parseRawNumber(e.target.value);
+      sheet.fixedItems[index].amount = val;
+      e.target.value = formatInputNumber(val);
       saveState();
     };
     tdExpense.appendChild(inputExpense);
@@ -372,12 +393,23 @@ function renderMonthly() {
     updateIncomeCellColor(row.income);
 
     const inputIncome = document.createElement("input");
-    inputIncome.type = "number";
-    inputIncome.value = row.income;
-    inputIncome.onfocus = () => recordMonthlyHistory();
+    inputIncome.type = "text";
+    inputIncome.inputMode = "numeric";
+    inputIncome.value = formatInputNumber(row.income);
+    inputIncome.onfocus = () => {
+      recordMonthlyHistory();
+      inputIncome.value = row.income ? String(row.income) : "";
+    };
     inputIncome.oninput = (e) => {
-      const val = parseFloat(e.target.value) || 0;
+      const val = parseRawNumber(e.target.value);
       sheet.fixedItems[index].income = val;
+      updateIncomeCellColor(val);
+      saveState();
+    };
+    inputIncome.onblur = (e) => {
+      const val = parseRawNumber(e.target.value);
+      sheet.fixedItems[index].income = val;
+      e.target.value = formatInputNumber(val);
       updateIncomeCellColor(val);
       saveState();
     };
@@ -546,12 +578,22 @@ function renderDaily() {
 
     const tdAmount = document.createElement("td");
     const inputAmount = document.createElement("input");
-    inputAmount.type = "number";
-    inputAmount.value = row.amount;
-    inputAmount.onfocus = () => recordDailyHistory();
+    inputAmount.type = "text";
+    inputAmount.inputMode = "numeric";
+    inputAmount.value = formatInputNumber(row.amount);
+    inputAmount.onfocus = () => {
+      recordDailyHistory();
+      inputAmount.value = row.amount ? String(row.amount) : "";
+    };
     inputAmount.oninput = (e) => {
-      sheet.dailyItems[index].amount = parseFloat(e.target.value) || 0;
+      sheet.dailyItems[index].amount = parseRawNumber(e.target.value);
       sheet.dailyItems[index].entries = [];
+      saveState();
+    };
+    inputAmount.onblur = (e) => {
+      const val = parseRawNumber(e.target.value);
+      sheet.dailyItems[index].amount = val;
+      e.target.value = formatInputNumber(val);
       saveState();
     };
     tdAmount.appendChild(inputAmount);
@@ -664,12 +706,15 @@ function renderTotals() {
 
 function updateClock() {
   const now = new Date();
-  const hh = String(now.getHours()).padStart(2, "0");
-  const mm = String(now.getMinutes()).padStart(2, "0");
-  const ss = String(now.getSeconds()).padStart(2, "0");
+  const formattedTime = now.toLocaleTimeString("es-CO", {
+    hour: "numeric",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: true
+  });
   const clockEl = document.getElementById("live-clock");
   if (clockEl) {
-    clockEl.textContent = `${hh}:${mm}:${ss}`;
+    clockEl.textContent = formattedTime;
   }
   checkDueReminders(now);
 }

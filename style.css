@@ -4,9 +4,9 @@
   --bg-subtle: #fdfdfdaf;
   --text-main: #1f242d;
   --text-muted: #000000;
-  --border-soft: #e2e6ec;
+  --border-soft: #fffafa;
   --header-monthly: #5286e7;
-  --header-daily: #7340d1;
+  --header-daily: #aa77fc;
   --accent-muted: #4a5568;
   --accent-text: #ffffff;
   --summary-exp: #f7d6d6;
@@ -503,7 +503,7 @@ input[type="color"] {
 }
 
 .val-gasto {
-  background-color: #f45b5b;
+  background-color: #ec4a52;
   color: #111111;
 }
 
@@ -513,7 +513,7 @@ input[type="color"] {
 }
 
 .val-na {
-  background-color: #595959;
+  background-color: #363636;
   color: #f5f5f5;
 }
 
@@ -527,4 +527,12 @@ body {
   background-size: cover;
   background-position: center;
   background-attachment: fixed;
+}
+
+.val-gasto input,
+.val-ingreso input,
+.val-na input,
+#daily-body td:nth-child(2) input,
+.num-format {
+  text-align: right;
 }
