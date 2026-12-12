@@ -4,379 +4,25 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Finanzas Minimal</title>
-  <style>
-    :root {
-      --bg-app: #f4f5f7;
-      --bg-card: #ffffff;
-      --bg-subtle: #f8f9fb;
-      --text-main: #1f242d;
-      --text-muted: #646c7a;
-      --border-soft: #e2e6ec;
-      --header-monthly: #dfe6f2;
-      --header-daily: #e6def5;
-      --accent-muted: #4a5568;
-      --accent-text: #ffffff;
-      --summary-exp: #f7d6d6;
-      --summary-inc: #d6f0e0;
-      --summary-sav: #f7ebc6;
-      --summary-tot-lbl: #e6ecf5;
-    }
-
-    body.dark-mode {
-      --bg-app: #12151a;
-      --bg-card: #191d24;
-      --bg-subtle: #20252e;
-      --text-main: #e6eaf0;
-      --text-muted: #9aa3b2;
-      --border-soft: #2b323f;
-      --header-monthly: #273244;
-      --header-daily: #312944;
-      --accent-muted: #5a677d;
-      --accent-text: #f8fafc;
-      --summary-exp: #4a282c;
-      --summary-inc: #214431;
-      --summary-sav: #473c21;
-      --summary-tot-lbl: #252d3b;
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background-color: var(--bg-app);
-      color: var(--text-main);
-      padding: 14px;
-      line-height: 1.4;
-      font-size: 14px;
-      transition: background-color 0.2s ease, color 0.2s ease;
-    }
-
-    .container {
-      max-width: 520px;
-      margin: 0 auto;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .top-bar {
-      background: var(--bg-card);
-      border: 1px solid var(--border-soft);
-      border-radius: 12px;
-      padding: 10px 12px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .month-controls {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-
-    select {
-      border: 1px solid var(--border-soft);
-      background: var(--bg-subtle);
-      color: var(--text-main);
-      border-radius: 8px;
-      padding: 6px 8px;
-      font-size: 12px;
-      font-weight: 500;
-      outline: none;
-    }
-
-    .card {
-      background: var(--bg-card);
-      border: 1px solid var(--border-soft);
-      border-radius: 12px;
-      padding: 14px;
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
-    }
-
-    .card-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 10px;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .card-title {
-      font-size: 15px;
-      font-weight: 600;
-      letter-spacing: -0.01em;
-    }
-
-    .btn {
-      border: 1px solid var(--border-soft);
-      background: var(--bg-subtle);
-      color: var(--text-main);
-      padding: 6px 10px;
-      border-radius: 8px;
-      font-size: 12px;
-      font-weight: 500;
-      cursor: pointer;
-    }
-
-    .btn:active {
-      transform: scale(0.99);
-    }
-
-    .btn-primary {
-      background: var(--accent-muted);
-      color: var(--accent-text);
-      border-color: var(--accent-muted);
-    }
-
-    .btn-del {
-      border: 1px solid var(--border-soft);
-      background: transparent;
-      color: var(--text-muted);
-      width: 22px;
-      height: 22px;
-      border-radius: 6px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-
-    .btn-del:hover {
-      color: var(--text-main);
-      background: var(--bg-subtle);
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      table-layout: fixed;
-    }
-
-    th, td {
-      border: 1px solid var(--border-soft);
-      padding: 6px;
-      vertical-align: middle;
-      word-wrap: break-word;
-    }
-
-    .th-monthly {
-      background-color: var(--header-monthly);
-      font-weight: 600;
-      font-size: 12px;
-      text-align: left;
-    }
-
-    .th-daily {
-      background-color: var(--header-daily);
-      font-weight: 600;
-      font-size: 12px;
-      text-align: left;
-    }
-
-    input[type="text"],
-    input[type="number"],
-    textarea {
-      width: 100%;
-      border: none;
-      background: transparent;
-      color: inherit;
-      font-family: inherit;
-      font-size: 13px;
-      outline: none;
-    }
-
-    input[type="number"] {
-      text-align: right;
-    }
-
-    input[type="color"] {
-      width: 22px;
-      height: 22px;
-      border: none;
-      background: transparent;
-      cursor: pointer;
-      padding: 0;
-      flex-shrink: 0;
-    }
-
-    .cell-flex {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 4px;
-    }
-
-    .clock-box {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      background: var(--bg-subtle);
-      border: 1px solid var(--border-soft);
-      border-radius: 8px;
-      padding: 7px 10px;
-      margin-bottom: 10px;
-      font-size: 12px;
-    }
-
-    .clock-label {
-      color: var(--text-muted);
-      font-weight: 500;
-    }
-
-    .clock-value {
-      font-weight: 600;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .summary-row td {
-      font-weight: 600;
-      font-size: 13px;
-    }
-
-    .summary-expenses {
-      background-color: var(--summary-exp);
-    }
-
-    .summary-income {
-      background-color: var(--summary-inc);
-    }
-
-    .summary-savings {
-      background-color: var(--summary-sav);
-    }
-
-    .num-format {
-      text-align: right;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .tips-box {
-      background: var(--bg-subtle);
-      border: 1px solid var(--border-soft);
-      border-radius: 8px;
-      padding: 10px;
-      font-size: 13px;
-      color: var(--text-main);
-      margin-top: 8px;
-    }
-
-    .tips-list {
-      padding-left: 16px;
-      margin-top: 4px;
-    }
-
-    .tips-list li {
-      margin-bottom: 4px;
-    }
-
-    .ai-prompt-area {
-      border: 1px solid var(--border-soft);
-      border-radius: 8px;
-      padding: 8px;
-      margin-top: 8px;
-      background: var(--bg-subtle);
-    }
-
-    .ai-output {
-      margin-top: 8px;
-      font-size: 13px;
-      color: var(--text-muted);
-      white-space: pre-line;
-    }
-
-    .options-panel {
-      display: none;
-      margin-top: 10px;
-      padding-top: 10px;
-      border-top: 1px solid var(--border-soft);
-    }
-
-    .options-panel.open {
-      display: block;
-    }
-
-    .option-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 8px;
-      font-size: 13px;
-    }
-
-    .reminder-form {
-      display: grid;
-      grid-template-columns: 1.4fr 0.7fr 0.9fr auto;
-      gap: 6px;
-      margin-top: 8px;
-      margin-bottom: 8px;
-    }
-
-    .reminder-form input {
-      border: 1px solid var(--border-soft);
-      background: var(--bg-card);
-      border-radius: 6px;
-      padding: 5px 7px;
-      font-size: 12px;
-      text-align: left;
-    }
-
-    .reminder-list {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      margin-top: 6px;
-    }
-
-    .reminder-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      background: var(--bg-subtle);
-      border: 1px solid var(--border-soft);
-      border-radius: 8px;
-      padding: 6px 8px;
-      font-size: 12px;
-    }
-
-    .dark-custom-tint {
-      color: #1f242d;
-    }
-  </style>
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <div class="container">
-    <!-- Barra superior: hojas por mes, modo oscuro y opciones -->
     <header class="top-bar">
       <div class="month-controls">
         <select id="month-select" onchange="switchMonth(this.value)"></select>
-        <button class="btn" onclick="createNextMonthSheet()">+ Mes siguiente</button>
+        <button type="button" class="btn" onclick="createNextMonthSheet()">+ Mes siguiente</button>
       </div>
       <div class="month-controls">
-        <button class="btn" id="theme-toggle-btn" onclick="toggleDarkMode()">Modo oscuro</button>
-        <button class="btn" onclick="toggleOptionsPanel()">Opciones</button>
+        <button type="button" class="btn" id="theme-toggle-btn" onclick="toggleDarkMode()">Modo oscuro</button>
+        <button type="button" class="btn" onclick="toggleOptionsPanel()">Opciones</button>
       </div>
     </header>
 
-    <!-- Panel de opciones y recordatorios de pago -->
     <section id="options-panel" class="card options-panel">
       <div class="card-header">
         <span class="card-title">Opciones y recordatorios</span>
-        <button class="btn" onclick="requestNotificationPermission()">Activar notificaciones</button>
+        <button type="button" class="btn" onclick="requestNotificationPermission()">Activar notificaciones</button>
       </div>
 
       <div class="option-row">
@@ -384,36 +30,41 @@
         <input type="checkbox" id="reminders-enabled" onchange="toggleRemindersEnabled(this.checked)" />
       </div>
 
-      <div id="notif-status" style="font-size: 12px; color: var(--text-muted); margin-bottom: 6px;"></div>
+      <div id="notif-status" class="status-text"></div>
 
       <div class="reminder-form">
         <input type="text" id="rem-title" placeholder="Pago (ej. Internet)" />
-        <input type="number" id="rem-day" min="1" max="31" placeholder="Dia" />
-        <input type="text" id="rem-time" placeholder="09:00" />
-        <button class="btn btn-primary" onclick="addReminder()">Agregar</button>
+        <input type="date" id="rem-date" />
+        <input type="time" id="rem-time" value="09:00" />
+        <button type="button" class="btn btn-primary" onclick="addReminder()">Agregar</button>
       </div>
 
       <div id="reminder-list" class="reminder-list"></div>
+
+      <div class="option-row backup-row">
+        <button type="button" class="btn" onclick="exportLocalBackup()">Exportar respaldo</button>
+        <button type="button" class="btn" onclick="triggerImportBackup()">Importar respaldo</button>
+        <input type="file" id="import-file-input" accept="application/json" class="hidden-input" onchange="handleImportBackup(event)" />
+      </div>
     </section>
 
-    <!-- Cuadro 1: Planeacion mensual -->
     <section class="card">
       <div class="card-header">
         <span id="monthly-title" class="card-title">Planeacion mensual</span>
-        <button class="btn" onclick="addFixedRow()">+ Rubro</button>
+        <button type="button" class="btn" onclick="addFixedRow()">+ Rubro</button>
       </div>
       <table>
         <thead>
           <tr>
-            <th class="th-monthly" style="width: 42%;">Gastos fijos</th>
-            <th class="th-monthly" style="width: 29%;">Total mensual</th>
-            <th class="th-monthly" style="width: 29%;">Ingreso mensual</th>
+            <th class="th-monthly col-fixed">Gastos fijos</th>
+            <th class="th-monthly col-amount">Total mensual</th>
+            <th class="th-monthly col-amount">Ingreso mensual</th>
           </tr>
         </thead>
         <tbody id="monthly-body"></tbody>
         <tfoot>
           <tr class="summary-row">
-            <td style="background-color: var(--summary-tot-lbl);">Total gastos</td>
+            <td class="summary-total-label">Total gastos</td>
             <td id="total-expenses" class="num-format summary-expenses">$ 0</td>
             <td id="total-income" class="num-format summary-income">$ 0</td>
           </tr>
@@ -425,11 +76,10 @@
       </table>
     </section>
 
-    <!-- Cuadro 2: Monitoreo diario -->
     <section class="card">
       <div class="card-header">
         <span id="daily-title" class="card-title">Monitoreo diario</span>
-        <span id="daily-total" style="font-size: 12px; font-weight: 600;">Total diario: $ 0</span>
+        <span id="daily-total" class="daily-total-label">Total diario: $ 0</span>
       </div>
 
       <div class="clock-box">
@@ -440,20 +90,19 @@
       <table>
         <thead>
           <tr>
-            <th class="th-daily" style="width: 25%;">Dias</th>
-            <th class="th-daily" style="width: 33%;">Gastos en peso</th>
-            <th class="th-daily" style="width: 42%;">Que compraste?</th>
+            <th class="th-daily col-day">Dias</th>
+            <th class="th-daily col-daily-amount">Gastos Diarios</th>
+            <th class="th-daily col-item">Que compraste?</th>
           </tr>
         </thead>
         <tbody id="daily-body"></tbody>
       </table>
     </section>
 
-    <!-- Consejos y Agente IA -->
     <section class="card">
       <div class="card-header">
         <span class="card-title">Consejos y asesor IA</span>
-        <button class="btn btn-primary" onclick="generateLocalTips()">Analizar</button>
+        <button type="button" class="btn btn-primary" onclick="generateLocalTips()">Analizar</button>
       </div>
       <div id="local-tips" class="tips-box">
         Pulsa Analizar para revisar tu balance mensual y diario.
@@ -461,532 +110,14 @@
 
       <div class="ai-prompt-area">
         <textarea id="ai-question" rows="2" placeholder="Escribe tu consulta financiera para el agente..."></textarea>
-        <div style="margin-top: 6px; display: flex; justify-content: flex-end;">
-          <button class="btn" onclick="askAiAgent()">Consultar agente</button>
+        <div class="ai-actions">
+          <button type="button" class="btn" onclick="askAiAgent()">Consultar agente</button>
         </div>
         <div id="ai-response" class="ai-output"></div>
       </div>
     </section>
   </div>
 
-  <script>
-    const STORAGE_KEY = "finanzas_minimal_v2";
-    const MONTH_SHORT = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
-    const MONTH_NAMES = [
-      "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
-      "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
-    ];
-
-    function getMonthKey(year, monthIndex) {
-      return `${year}-${String(monthIndex + 1).padStart(2, "0")}`;
-    }
-
-    function getDaysInMonth(year, monthIndex) {
-      return new Date(year, monthIndex + 1, 0).getDate();
-    }
-
-    function buildDailyItems(year, monthIndex, existingDaily = []) {
-      const totalDays = getDaysInMonth(year, monthIndex);
-      const shortName = MONTH_SHORT[monthIndex];
-      return Array.from({ length: totalDays }, (_, idx) => {
-        const dayNum = idx + 1;
-        const prev = existingDaily[idx] || {};
-        return {
-          day: `${String(dayNum).padStart(2, "0")}-${shortName}`,
-          amount: Number(prev.amount) || 0,
-          item: prev.item || "",
-          color: prev.color || ""
-        };
-      });
-    }
-
-    function createMonthSheet(year, monthIndex, sourceFixed = null) {
-      const defaultFixed = [
-        { name: "Comida", amount: 300000, income: 1750000, color: "#f8d7da" },
-        { name: "Internet", amount: 150000, income: 0, color: "#f8d7da" },
-        { name: "Plan", amount: 15000, income: 0, color: "#f8d7da" },
-        { name: "Aseo personal", amount: 30000, income: 0, color: "#f8d7da" }
-      ];
-
-      const fixedItems = sourceFixed
-        ? sourceFixed.map((r) => ({ ...r }))
-        : defaultFixed;
-
-      return {
-        year,
-        monthIndex,
-        label: `${MONTH_NAMES[monthIndex]} ${year}`,
-        fixedItems,
-        dailyItems: buildDailyItems(year, monthIndex)
-      };
-    }
-
-    function createInitialState() {
-      const now = new Date();
-      const currentKey = getMonthKey(now.getFullYear(), now.getMonth());
-      return {
-        darkMode: false,
-        currentMonthKey: currentKey,
-        sheets: {
-          [currentKey]: createMonthSheet(now.getFullYear(), now.getMonth())
-        },
-        remindersEnabled: true,
-        reminders: [
-          { id: 1, title: "Internet", day: 15, time: "09:00", lastNotified: "" }
-        ]
-      };
-    }
-
-    let appState = loadState();
-
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return createInitialState();
-        const parsed = JSON.parse(raw);
-        if (!parsed.sheets || !parsed.currentMonthKey || !parsed.sheets[parsed.currentMonthKey]) {
-          return createInitialState();
-        }
-        return parsed;
-      } catch (e) {
-        return createInitialState();
-      }
-    }
-
-    function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-      renderTotals();
-    }
-
-    function getCurrentSheet() {
-      return appState.sheets[appState.currentMonthKey];
-    }
-
-    function formatCOP(value) {
-      const num = Number(value) || 0;
-      return "$ " + num.toLocaleString("es-CO", { maximumFractionDigits: 0 });
-    }
-
-    function applyTheme() {
-      document.body.classList.toggle("dark-mode", Boolean(appState.darkMode));
-      const btn = document.getElementById("theme-toggle-btn");
-      if (btn) {
-        btn.textContent = appState.darkMode ? "Modo claro" : "Modo oscuro";
-      }
-    }
-
-    function toggleDarkMode() {
-      appState.darkMode = !appState.darkMode;
-      applyTheme();
-      saveState();
-      renderMonthly();
-      renderDaily();
-    }
-
-    function renderMonthSelector() {
-      const select = document.getElementById("month-select");
-      const keys = Object.keys(appState.sheets).sort();
-      select.innerHTML = "";
-      keys.forEach((k) => {
-        const opt = document.createElement("option");
-        opt.value = k;
-        opt.textContent = appState.sheets[k].label;
-        opt.selected = k === appState.currentMonthKey;
-        select.appendChild(opt);
-      });
-
-      const sheet = getCurrentSheet();
-      document.getElementById("monthly-title").textContent = `Planeacion mensual - ${sheet.label}`;
-      document.getElementById("daily-title").textContent = `Monitoreo diario - ${sheet.label}`;
-    }
-
-    function switchMonth(key) {
-      if (appState.sheets[key]) {
-        appState.currentMonthKey = key;
-        saveState();
-        renderAll();
-      }
-    }
-
-    function createNextMonthSheet() {
-      const current = getCurrentSheet();
-      let nextYear = current.year;
-      let nextMonth = current.monthIndex + 1;
-      if (nextMonth > 11) {
-        nextMonth = 0;
-        nextYear += 1;
-      }
-      const nextKey = getMonthKey(nextYear, nextMonth);
-      if (!appState.sheets[nextKey]) {
-        appState.sheets[nextKey] = createMonthSheet(nextYear, nextMonth, current.fixedItems);
-      }
-      appState.currentMonthKey = nextKey;
-      saveState();
-      renderAll();
-    }
-
-    function applyRowTint(el, hexColor) {
-      if (hexColor) {
-        el.style.backgroundColor = hexColor;
-        el.classList.add("dark-custom-tint");
-      } else {
-        el.style.backgroundColor = "";
-        el.classList.remove("dark-custom-tint");
-      }
-    }
-
-    function renderMonthly() {
-      const sheet = getCurrentSheet();
-      const tbody = document.getElementById("monthly-body");
-      tbody.innerHTML = "";
-
-      sheet.fixedItems.forEach((row, index) => {
-        const tr = document.createElement("tr");
-
-        const tdName = document.createElement("td");
-        applyRowTint(tdName, row.color);
-
-        const flexName = document.createElement("div");
-        flexName.className = "cell-flex";
-
-        const inputName = document.createElement("input");
-        inputName.type = "text";
-        inputName.value = row.name;
-        inputName.oninput = (e) => {
-          sheet.fixedItems[index].name = e.target.value;
-          saveState();
-        };
-
-        const colorPicker = document.createElement("input");
-        colorPicker.type = "color";
-        colorPicker.value = row.color || "#f8d7da";
-        colorPicker.title = "Color de casilla";
-        colorPicker.oninput = (e) => {
-          sheet.fixedItems[index].color = e.target.value;
-          applyRowTint(tdName, e.target.value);
-          saveState();
-        };
-
-        const btnDel = document.createElement("button");
-        btnDel.type = "button";
-        btnDel.className = "btn-del";
-        btnDel.textContent = "x";
-        btnDel.title = "Eliminar rubro";
-        btnDel.onclick = () => {
-          removeFixedRow(index);
-        };
-
-        flexName.appendChild(inputName);
-        flexName.appendChild(colorPicker);
-        flexName.appendChild(btnDel);
-        tdName.appendChild(flexName);
-
-        const tdExpense = document.createElement("td");
-        const inputExpense = document.createElement("input");
-        inputExpense.type = "number";
-        inputExpense.value = row.amount;
-        inputExpense.oninput = (e) => {
-          sheet.fixedItems[index].amount = parseFloat(e.target.value) || 0;
-          saveState();
-        };
-        tdExpense.appendChild(inputExpense);
-
-        const tdIncome = document.createElement("td");
-        const inputIncome = document.createElement("input");
-        inputIncome.type = "number";
-        inputIncome.value = row.income;
-        inputIncome.oninput = (e) => {
-          sheet.fixedItems[index].income = parseFloat(e.target.value) || 0;
-          saveState();
-        };
-        tdIncome.appendChild(inputIncome);
-
-        tr.appendChild(tdName);
-        tr.appendChild(tdExpense);
-        tr.appendChild(tdIncome);
-        tbody.appendChild(tr);
-      });
-    }
-
-    function removeFixedRow(index) {
-      const sheet = getCurrentSheet();
-      sheet.fixedItems.splice(index, 1);
-      saveState();
-      renderMonthly();
-    }
-
-    function addFixedRow() {
-      const sheet = getCurrentSheet();
-      sheet.fixedItems.push({
-        name: "Nuevo rubro",
-        amount: 0,
-        income: 0,
-        color: ""
-      });
-      saveState();
-      renderMonthly();
-    }
-
-    function renderDaily() {
-      const sheet = getCurrentSheet();
-      sheet.dailyItems = buildDailyItems(sheet.year, sheet.monthIndex, sheet.dailyItems);
-
-      const tbody = document.getElementById("daily-body");
-      tbody.innerHTML = "";
-
-      sheet.dailyItems.forEach((row, index) => {
-        const tr = document.createElement("tr");
-        applyRowTint(tr, row.color);
-
-        const tdDay = document.createElement("td");
-        const flexDay = document.createElement("div");
-        flexDay.className = "cell-flex";
-
-        const spanDay = document.createElement("span");
-        spanDay.textContent = row.day;
-        spanDay.style.fontSize = "12px";
-
-        const colorPicker = document.createElement("input");
-        colorPicker.type = "color";
-        colorPicker.value = row.color || "#ffffff";
-        colorPicker.title = "Color del dia";
-        colorPicker.oninput = (e) => {
-          sheet.dailyItems[index].color = e.target.value;
-          applyRowTint(tr, e.target.value);
-          saveState();
-        };
-
-        flexDay.appendChild(spanDay);
-        flexDay.appendChild(colorPicker);
-        tdDay.appendChild(flexDay);
-
-        const tdAmount = document.createElement("td");
-        const inputAmount = document.createElement("input");
-        inputAmount.type = "number";
-        inputAmount.value = row.amount;
-        inputAmount.oninput = (e) => {
-          sheet.dailyItems[index].amount = parseFloat(e.target.value) || 0;
-          saveState();
-        };
-        tdAmount.appendChild(inputAmount);
-
-        const tdItem = document.createElement("td");
-        const inputItem = document.createElement("input");
-        inputItem.type = "text";
-        inputItem.value = row.item;
-        inputItem.placeholder = "Detalle";
-        inputItem.oninput = (e) => {
-          sheet.dailyItems[index].item = e.target.value;
-          saveState();
-        };
-        tdItem.appendChild(inputItem);
-
-        tr.appendChild(tdDay);
-        tr.appendChild(tdAmount);
-        tr.appendChild(tdItem);
-        tbody.appendChild(tr);
-      });
-    }
-
-    function renderTotals() {
-      const sheet = getCurrentSheet();
-      const totalExpenses = sheet.fixedItems.reduce((acc, r) => acc + (Number(r.amount) || 0), 0);
-      const totalIncome = sheet.fixedItems.reduce((acc, r) => acc + (Number(r.income) || 0), 0);
-      const totalDaily = sheet.dailyItems.reduce((acc, r) => acc + (Number(r.amount) || 0), 0);
-      const savings = totalIncome - (totalExpenses + totalDaily);
-
-      document.getElementById("total-expenses").textContent = formatCOP(totalExpenses);
-      document.getElementById("total-income").textContent = formatCOP(totalIncome);
-      document.getElementById("estimated-savings").textContent = formatCOP(savings);
-      document.getElementById("daily-total").textContent = "Total diario: " + formatCOP(totalDaily);
-    }
-
-    function updateClock() {
-      const now = new Date();
-      const hh = String(now.getHours()).padStart(2, "0");
-      const mm = String(now.getMinutes()).padStart(2, "0");
-      const ss = String(now.getSeconds()).padStart(2, "0");
-      const clockEl = document.getElementById("live-clock");
-      if (clockEl) {
-        clockEl.textContent = `${hh}:${mm}:${ss}`;
-      }
-      checkDueReminders(now);
-    }
-
-    function toggleOptionsPanel() {
-      const panel = document.getElementById("options-panel");
-      panel.classList.toggle("open");
-      renderOptionsState();
-    }
-
-    function renderOptionsState() {
-      document.getElementById("reminders-enabled").checked = Boolean(appState.remindersEnabled);
-      const statusEl = document.getElementById("notif-status");
-      if (!("Notification" in window)) {
-        statusEl.textContent = "Este navegador no soporta notificaciones nativas; se mostraran avisos internos.";
-      } else if (Notification.permission === "granted") {
-        statusEl.textContent = "Notificaciones del navegador habilitadas.";
-      } else if (Notification.permission === "denied") {
-        statusEl.textContent = "Notificaciones bloqueadas en el navegador.";
-      } else {
-        statusEl.textContent = "Notificaciones pendientes de permiso.";
-      }
-      renderRemindersList();
-    }
-
-    async function requestNotificationPermission() {
-      if (!("Notification" in window)) {
-        renderOptionsState();
-        return;
-      }
-      await Notification.requestPermission();
-      renderOptionsState();
-    }
-
-    function toggleRemindersEnabled(enabled) {
-      appState.remindersEnabled = enabled;
-      saveState();
-      renderOptionsState();
-    }
-
-    function addReminder() {
-      const titleInput = document.getElementById("rem-title");
-      const dayInput = document.getElementById("rem-day");
-      const timeInput = document.getElementById("rem-time");
-
-      const title = titleInput.value.trim();
-      const day = Math.min(31, Math.max(1, parseInt(dayInput.value, 10) || 1));
-      const time = (timeInput.value.trim() || "09:00").slice(0, 5);
-
-      if (!title) return;
-
-      appState.reminders.push({
-        id: Date.now(),
-        title,
-        day,
-        time,
-        lastNotified: ""
-      });
-
-      titleInput.value = "";
-      dayInput.value = "";
-      timeInput.value = "";
-      saveState();
-      renderRemindersList();
-    }
-
-    function deleteReminder(id) {
-      appState.reminders = appState.reminders.filter((r) => r.id !== id);
-      saveState();
-      renderRemindersList();
-    }
-
-    function renderRemindersList() {
-      const list = document.getElementById("reminder-list");
-      list.innerHTML = "";
-
-      if (!appState.reminders.length) {
-        const empty = document.createElement("div");
-        empty.style.fontSize = "12px";
-        empty.style.color = "var(--text-muted)";
-        empty.textContent = "Sin recordatorios configurados.";
-        list.appendChild(empty);
-        return;
-      }
-
-      appState.reminders.forEach((r) => {
-        const item = document.createElement("div");
-        item.className = "reminder-item";
-
-        const info = document.createElement("span");
-        info.textContent = `${r.title} - Dia ${r.day} a las ${r.time}`;
-
-        const delBtn = document.createElement("button");
-        delBtn.type = "button";
-        delBtn.className = "btn-del";
-        delBtn.textContent = "x";
-        delBtn.onclick = () => deleteReminder(r.id);
-
-        item.appendChild(info);
-        item.appendChild(delBtn);
-        list.appendChild(item);
-      });
-    }
-
-    function checkDueReminders(now) {
-      if (!appState.remindersEnabled) return;
-      const day = now.getDate();
-      const hhmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
-      const stamp = `${now.getFullYear()}-${now.getMonth() + 1}-${day} ${hhmm}`;
-
-      let changed = false;
-      appState.reminders.forEach((r) => {
-        if (Number(r.day) === day && r.time === hhmm && r.lastNotified !== stamp) {
-          r.lastNotified = stamp;
-          changed = true;
-          if ("Notification" in window && Notification.permission === "granted") {
-            new Notification("Recordatorio de pago", {
-              body: `${r.title} programado para hoy (${r.time}).`
-            });
-          }
-        }
-      });
-
-      if (changed) {
-        saveState();
-      }
-    }
-
-    function generateLocalTips() {
-      const sheet = getCurrentSheet();
-      const totalExpenses = sheet.fixedItems.reduce((acc, r) => acc + (Number(r.amount) || 0), 0);
-      const totalIncome = sheet.fixedItems.reduce((acc, r) => acc + (Number(r.income) || 0), 0);
-      const totalDaily = sheet.dailyItems.reduce((acc, r) => acc + (Number(r.amount) || 0), 0);
-      const balance = totalIncome - (totalExpenses + totalDaily);
-
-      const tips = [];
-      if (totalIncome > 0) {
-        const ratio = ((totalExpenses + totalDaily) / totalIncome) * 100;
-        tips.push(`Compromiso actual del ingreso en ${sheet.label}: ${ratio.toFixed(1)}%.`);
-      }
-      if (balance < 0) {
-        tips.push("Tus gastos planeados y diarios superan el ingreso registrado. Revisa compras diarias no esenciales.");
-      } else {
-        tips.push(`Margen disponible actual: ${formatCOP(balance)}. Separa una parte al inicio del mes.`);
-      }
-      if (totalDaily > 0) {
-        tips.push(`Llevas ${formatCOP(totalDaily)} en consumos diarios. Revisa que cada compra tenga claro su proposito.`);
-      }
-
-      const box = document.getElementById("local-tips");
-      box.innerHTML = "<strong>Diagnostico rapido:</strong><ul class='tips-list'>" +
-        tips.map((t) => `<li>${t}</li>`).join("") + "</ul>";
-    }
-
-    async function askAiAgent() {
-      const question = document.getElementById("ai-question").value.trim();
-      const output = document.getElementById("ai-response");
-      if (!question) {
-        output.textContent = "Escribe una pregunta antes de consultar.";
-        return;
-      }
-
-      output.textContent =
-        "Modo local activo: para respuestas de IA en tiempo real, conecta este boton a tu endpoint backend con tu clave de API pasando solo los totales del mes y tu consulta.";
-    }
-
-    function renderAll() {
-      applyTheme();
-      renderMonthSelector();
-      renderMonthly();
-      renderDaily();
-      renderTotals();
-      renderOptionsState();
-    }
-
-    renderAll();
-    updateClock();
-    setInterval(updateClock, 1000);
-  </script>
+  <script src="appfinanzas.js"></script>
 </body>
 </html>
