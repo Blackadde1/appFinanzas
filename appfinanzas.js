@@ -10,6 +10,7 @@ const historyStacks = {
   daily: { undo: [], redo: [] }
 };
 let isApplyingHistory = false;
+let activeView = "finance";
 
 function getMonthKey(year, monthIndex) {
   return `${year}-${String(monthIndex + 1).padStart(2, "0")}`;
@@ -39,7 +40,13 @@ function buildDailyItems(year, monthIndex, existingDaily = []) {
       income: Number(prev.income) || 0,
       item: prev.item || "",
       color: prev.color || "",
-      entries: Array.isArray(prev.entries) ? prev.entries : []
+     sales: Number(prev.sales) || 0,
+    plannedExpense: Number(prev.plannedExpense) || 0,
+    realizedExpense: Number(prev.realizedExpense) || 0,
+    bizDetail: prev.bizDetail || "",
+    salesEntries: Array.isArray(prev.salesEntries) ? prev.salesEntries : [],
+    expenseEntries: Array.isArray(prev.expenseEntries) ? prev.expenseEntries : [],
+    entries: Array.isArray(prev.entries) ? prev.entries : []
     };
   });
 }
@@ -97,14 +104,16 @@ function loadState() {
   }
 }
 
-function saveState() {
+  function saveState() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
   } catch (err) {
     console.error("No se pudo guardar en localStorage:", err);
   }
   renderTotals();
+  renderBusinessView();
 }
+
 
 function getCurrentSheet() {
   return appState.sheets[appState.currentMonthKey];
@@ -281,11 +290,16 @@ function renderMonthSelector() {
     opt.textContent = appState.sheets[k].label;
     opt.selected = k === appState.currentMonthKey;
     select.appendChild(opt);
+   
   });
 
   const sheet = getCurrentSheet();
   document.getElementById("monthly-title").textContent = `Planeacion mensual - ${sheet.label}`;
   document.getElementById("daily-title").textContent = `Monitoreo diario - ${sheet.label}`;
+   const bizTitle = document.getElementById("business-title");
+  const bizDailyTitle = document.getElementById("business-daily-title");
+  if (bizTitle) bizTitle.textContent = `Negocio - ${sheet.label}`;
+  if (bizDailyTitle) bizDailyTitle.textContent = `Registro diario de negocio - ${sheet.label}`;
 }
 
 function switchMonth(key) {
@@ -689,25 +703,24 @@ function renderTotals() {
   // Casilla amarilla junto a Total gastos: Ingreso mensual - Total gastos fijos
   const disponibleTrasFijos = totalIncome - totalExpenses;
 
-  // Remanente de "Queda salario" de meses anteriores al mes actual
+  // Queda salario del mes actual (se actualiza a medida que se rellenan los dias)
+  const restanteDiario = totalIncome + totalDailyIncome - totalDaily;
+
+  // Queda salario del mes anterior inmediato (si existe)
   const sortedKeys = Object.keys(appState.sheets).sort();
-  let remanenteSalarioAnterior = 0;
-  for (const key of sortedKeys) {
-    if (key === appState.currentMonthKey) {
-      break;
-    }
-    const s = appState.sheets[key];
-    const sIncome = (s.fixedItems || []).reduce((acc, r) => acc + (Number(r.income) || 0), 0);
-    const sDaily = (s.dailyItems || []).reduce((acc, r) => acc + (Number(r.amount) || 0), 0);
-    const sDailyIncome = (s.dailyItems || []).reduce((acc, r) => acc + (Number(r.income) || 0), 0);
-    remanenteSalarioAnterior += (sIncome + sDailyIncome - sDaily);
+  const currentIdx = sortedKeys.indexOf(appState.currentMonthKey);
+  let quedaSalarioMesAnterior = 0;
+  if (currentIdx > 0) {
+    const prevKey = sortedKeys[currentIdx - 1];
+    const prevSheet = appState.sheets[prevKey];
+    const prevIncome = (prevSheet.fixedItems || []).reduce((acc, r) => acc + (Number(r.income) || 0), 0);
+    const prevDaily = (prevSheet.dailyItems || []).reduce((acc, r) => acc + (Number(r.amount) || 0), 0);
+    const prevDailyIncome = (prevSheet.dailyItems || []).reduce((acc, r) => acc + (Number(r.income) || 0), 0);
+    quedaSalarioMesAnterior = prevIncome + prevDailyIncome - prevDaily;
   }
 
-  // Ahorro estimado total: ahorro del mes + remanente de "Queda salario" de meses anteriores
-  const ahorroEstimadoTotal = disponibleTrasFijos + remanenteSalarioAnterior;
-
-  // Monitoreo diario independiente: Ingreso mensual + Ingreso diario - Total gastos diarios
-  const restanteDiario = totalIncome + totalDailyIncome - totalDaily;
+  // Ahorro: queda salario del mes actual + queda salario del mes anterior
+  const ahorroTotal = restanteDiario + quedaSalarioMesAnterior;
 
   const elTotalExpenses = document.getElementById("total-expenses");
   const elTotalIncome = document.getElementById("total-income");
@@ -727,14 +740,14 @@ function renderTotals() {
     elEstimatedSavings.innerHTML = "";
 
     const amountSpan = document.createElement("span");
-    amountSpan.textContent = formatCOP(ahorroEstimadoTotal);
+    amountSpan.textContent = formatCOP(ahorroTotal);
 
     const badge = document.createElement("span");
     badge.className = "fixed-source-badge";
 
     const formulaNote = document.createElement("span");
     formulaNote.className = "fixed-formula-note";
-    formulaNote.textContent = `Sobró del mes (${formatCOP(disponibleTrasFijos)}) + Quedó del mes anterior (${formatCOP(remanenteSalarioAnterior)})`;
+    formulaNote.textContent = `Queda salario mes (${formatCOP(restanteDiario)}) + Mes anterior (${formatCOP(quedaSalarioMesAnterior)})`;
 
     elEstimatedSavings.appendChild(amountSpan);
     elEstimatedSavings.appendChild(badge);
@@ -1039,6 +1052,281 @@ async function askAiAgent() {
     "Modo local activo: para respuestas de IA en tiempo real, conecta este boton a tu endpoint backend con tu clave de API pasando solo los totales del mes y tu consulta.";
 }
 
+
+function toggleBusinessView() {
+  activeView = activeView === "finance" ? "business" : "finance";
+  applyActiveView();
+}
+
+function applyActiveView() {
+  const financeEl = document.getElementById("finance-view");
+  const businessEl = document.getElementById("business-view");
+  const toggleBtn = document.getElementById("view-toggle-btn");
+
+  const isBiz = activeView === "business";
+  if (financeEl) financeEl.classList.toggle("hidden-view", isBiz);
+  if (businessEl) businessEl.classList.toggle("hidden-view", !isBiz);
+  if (toggleBtn) toggleBtn.textContent = isBiz ? "Finanzas" : "Negocio";
+}
+
+function recalculateBusinessDayEntries(row, type) {
+  const entriesKey = type === "sales" ? "salesEntries" : "expenseEntries";
+  const fieldKey = type === "sales" ? "sales" : "realizedExpense";
+  if (!Array.isArray(row[entriesKey])) {
+    row[entriesKey] = [];
+  }
+  if (row[entriesKey].length > 0) {
+    row[fieldKey] = row[entriesKey].reduce((acc, entry) => acc + (Number(entry.amount) || 0), 0);
+  }
+}
+
+function addBusinessTagEntry(dayIndex, type) {
+  const sheet = getCurrentSheet();
+  const row = sheet.dailyItems[dayIndex];
+  if (!row) return;
+
+  const isSales = type === "sales";
+  const entriesKey = isSales ? "salesEntries" : "expenseEntries";
+  const fieldKey = isSales ? "sales" : "realizedExpense";
+
+  const labelInput = window.prompt(
+    isSales ? "Nombre de la venta (ej. Fresa con crema):" : "Nombre del gasto (ej. Fresas, Vasos):",
+    ""
+  );
+  if (labelInput === null) return;
+  const label = labelInput.trim();
+  if (!label) return;
+
+  const amountInput = window.prompt(`Valor en pesos para "${label}":`, "0");
+  if (amountInput === null) return;
+  const amount = parseFloat(String(amountInput).replace(/[^0-9.-]/g, "")) || 0;
+
+  recordDailyHistory();
+
+  if (!Array.isArray(row[entriesKey])) {
+    row[entriesKey] = [];
+  }
+
+  if (row[entriesKey].length === 0 && (Number(row[fieldKey]) || 0) > 0) {
+    row[entriesKey].push({
+      id: Date.now() - 1,
+      label: isSales ? "Venta" : "Gasto",
+      amount: Number(row[fieldKey]) || 0
+    });
+  }
+
+  row[entriesKey].push({
+    id: Date.now() + Math.random(),
+    label,
+    amount
+  });
+
+  recalculateBusinessDayEntries(row, type);
+  saveState();
+  renderBusinessView();
+}
+
+function removeBusinessTagEntry(dayIndex, type, entryId) {
+  const sheet = getCurrentSheet();
+  const row = sheet.dailyItems[dayIndex];
+  if (!row) return;
+
+  const isSales = type === "sales";
+  const entriesKey = isSales ? "salesEntries" : "expenseEntries";
+  const fieldKey = isSales ? "sales" : "realizedExpense";
+  if (!Array.isArray(row[entriesKey])) return;
+
+  recordDailyHistory();
+
+  row[entriesKey] = row[entriesKey].filter((entry) => entry.id !== entryId);
+  if (row[entriesKey].length > 0) {
+    recalculateBusinessDayEntries(row, type);
+  } else {
+    row[fieldKey] = 0;
+  }
+
+  saveState();
+  renderBusinessView();
+}
+
+function renderBusinessView() {
+  const sheet = getCurrentSheet();
+  sheet.dailyItems = buildDailyItems(sheet.year, sheet.monthIndex, sheet.dailyItems);
+
+  const tbody = document.getElementById("business-daily-body");
+  const salesEl = document.getElementById("business-total-sales");
+  const plannedEl = document.getElementById("business-planned-expenses");
+  const realizedEl = document.getElementById("business-realized-expenses");
+  const netEl = document.getElementById("business-net-realized");
+  const countEl = document.getElementById("business-count");
+
+  if (!tbody) return;
+
+  let totalSales = 0;
+  let plannedExpenses = 0;
+  let realizedExpenses = 0;
+  let activeRecords = 0;
+
+  tbody.innerHTML = "";
+
+  sheet.dailyItems.forEach((row, index) => {
+    const sVal = Number(row.sales) || 0;
+    const pVal = Number(row.plannedExpense) || 0;
+    const rVal = Number(row.realizedExpense) || 0;
+    const sEntries = Array.isArray(row.salesEntries) ? row.salesEntries : [];
+    const eEntries = Array.isArray(row.expenseEntries) ? row.expenseEntries : [];
+
+    totalSales += sVal;
+    plannedExpenses += pVal;
+    realizedExpenses += rVal;
+    if (sVal > 0 || pVal > 0 || rVal > 0 || sEntries.length > 0 || eEntries.length > 0) {
+      activeRecords += 1;
+    }
+
+    const tr = document.createElement("tr");
+
+    const tdDay = document.createElement("td");
+    tdDay.textContent = row.day;
+
+    // Celda de Ventas con + y etiquetitas
+    const tdSales = document.createElement("td");
+    const wrapSales = document.createElement("div");
+    wrapSales.className = "daily-cell-wrap";
+
+    const inputSales = document.createElement("input");
+    inputSales.type = "text";
+    inputSales.inputMode = "numeric";
+    inputSales.value = formatInputNumber(sVal);
+    inputSales.onfocus = () => {
+      recordDailyHistory();
+      inputSales.value = row.sales ? String(row.sales) : "";
+    };
+    inputSales.oninput = (e) => {
+      sheet.dailyItems[index].sales = parseRawNumber(e.target.value);
+      sheet.dailyItems[index].salesEntries = [];
+      saveState();
+    };
+    inputSales.onblur = (e) => {
+      const val = parseRawNumber(e.target.value);
+      sheet.dailyItems[index].sales = val;
+      e.target.value = formatInputNumber(val);
+      saveState();
+    };
+
+    const btnAddSale = document.createElement("button");
+    btnAddSale.type = "button";
+    btnAddSale.className = "daily-add-btn";
+    btnAddSale.textContent = "+";
+    btnAddSale.title = "Agregar venta y valor";
+    btnAddSale.onclick = () => addBusinessTagEntry(index, "sales");
+
+    wrapSales.appendChild(inputSales);
+    wrapSales.appendChild(btnAddSale);
+    tdSales.appendChild(wrapSales);
+
+    if (sEntries.length > 0) {
+      const salesTagsRow = document.createElement("div");
+      salesTagsRow.className = "daily-tags-row";
+
+      sEntries.forEach((entry) => {
+        const chip = document.createElement("span");
+        chip.className = "daily-tag-chip";
+
+        const chipText = document.createElement("span");
+        chipText.textContent = entry.amount > 0 ? `${entry.label}: ${formatCOP(entry.amount)}` : entry.label;
+
+        const chipDel = document.createElement("button");
+        chipDel.type = "button";
+        chipDel.className = "daily-tag-remove";
+        chipDel.textContent = "x";
+        chipDel.title = "Quitar venta";
+        chipDel.onclick = () => removeBusinessTagEntry(index, "sales", entry.id);
+
+        chip.appendChild(chipText);
+        chip.appendChild(chipDel);
+        salesTagsRow.appendChild(chip);
+      });
+
+      tdSales.appendChild(salesTagsRow);
+    }
+
+    // Celda de Gastos con + y etiquetitas
+    const tdExpense = document.createElement("td");
+    const wrapExpense = document.createElement("div");
+    wrapExpense.className = "daily-cell-wrap";
+
+    const inputExpense = document.createElement("input");
+    inputExpense.type = "text";
+    inputExpense.inputMode = "numeric";
+    inputExpense.value = formatInputNumber(rVal);
+    inputExpense.onfocus = () => {
+      recordDailyHistory();
+      inputExpense.value = row.realizedExpense ? String(row.realizedExpense) : "";
+    };
+    inputExpense.oninput = (e) => {
+      sheet.dailyItems[index].realizedExpense = parseRawNumber(e.target.value);
+      sheet.dailyItems[index].expenseEntries = [];
+      saveState();
+    };
+    inputExpense.onblur = (e) => {
+      const val = parseRawNumber(e.target.value);
+      sheet.dailyItems[index].realizedExpense = val;
+      e.target.value = formatInputNumber(val);
+      saveState();
+    };
+
+    const btnAddExpense = document.createElement("button");
+    btnAddExpense.type = "button";
+    btnAddExpense.className = "daily-add-btn";
+    btnAddExpense.textContent = "+";
+    btnAddExpense.title = "Agregar gasto y valor";
+    btnAddExpense.onclick = () => addBusinessTagEntry(index, "expense");
+
+    wrapExpense.appendChild(inputExpense);
+    wrapExpense.appendChild(btnAddExpense);
+    tdExpense.appendChild(wrapExpense);
+
+    if (eEntries.length > 0) {
+      const expTagsRow = document.createElement("div");
+      expTagsRow.className = "daily-tags-row";
+
+      eEntries.forEach((entry) => {
+        const chip = document.createElement("span");
+        chip.className = "daily-tag-chip";
+
+        const chipText = document.createElement("span");
+        chipText.textContent = entry.amount > 0 ? `${entry.label}: ${formatCOP(entry.amount)}` : entry.label;
+
+        const chipDel = document.createElement("button");
+        chipDel.type = "button";
+        chipDel.className = "daily-tag-remove";
+        chipDel.textContent = "x";
+        chipDel.title = "Quitar gasto";
+        chipDel.onclick = () => removeBusinessTagEntry(index, "expense", entry.id);
+
+        chip.appendChild(chipText);
+        chip.appendChild(chipDel);
+        expTagsRow.appendChild(chip);
+      });
+
+      tdExpense.appendChild(expTagsRow);
+    }
+
+    tr.appendChild(tdDay);
+    tr.appendChild(tdSales);
+    tr.appendChild(tdExpense);
+    tbody.appendChild(tr);
+  });
+
+  const netRealized = totalSales - realizedExpenses;
+
+  if (salesEl) salesEl.textContent = formatCOP(totalSales);
+  if (plannedEl) plannedEl.textContent = formatCOP(plannedExpenses);
+  if (realizedEl) realizedEl.textContent = formatCOP(realizedExpenses);
+  if (netEl) netEl.textContent = formatCOP(netRealized);
+  if (countEl) countEl.textContent = `${activeRecords} ${activeRecords === 1 ? "registro" : "registros"}`;
+}
+
 function renderAll() {
   applyTheme();
   renderMonthSelector();
@@ -1048,6 +1336,8 @@ function renderAll() {
   renderOptionsState();
   bindToolbarActions();
   updateHistoryButtons();
+  renderBusinessView();
+  applyActiveView();
 }
 
 renderAll();

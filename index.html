@@ -19,116 +19,166 @@
         <button type="button" class="btn" id="theme-toggle-btn" onclick="toggleDarkMode()">Modo oscuro</button>
         <button type="button" class="btn" onclick="toggleOptionsPanel()">Opciones</button>
         <button type="button" class="btn" id="reset-defaults-btn">Restablecer predeterminado</button>
+        <button type="button" class="btn btn-primary" id="view-toggle-btn" onclick="toggleBusinessView()">Negocio</button>
       </div>
     </header>
 
-    <section id="options-panel" class="card options-panel">
-      <div class="card-header">
-        <span class="card-title">Opciones y recordatorios</span>
-        <button type="button" class="btn" onclick="requestNotificationPermission()">Activar notificaciones</button>
-      </div>
-
-      <div class="option-row">
-        <label for="reminders-enabled">Recordatorios de pagos activos</label>
-        <input type="checkbox" id="reminders-enabled" onchange="toggleRemindersEnabled(this.checked)" />
-      </div>
-
-      <div id="notif-status" class="status-text"></div>
-
-      <div class="reminder-form">
-        <input type="text" id="rem-title" placeholder="Pago (ej. Internet)" />
-        <input type="date" id="rem-date" />
-        <input type="time" id="rem-time" value="09:00" />
-        <button type="button" class="btn btn-primary" onclick="addReminder()">Agregar</button>
-      </div>
-
-      <div id="reminder-list" class="reminder-list"></div>
-
-      <div class="option-row backup-row">
-        <button type="button" class="btn" onclick="exportLocalBackup()">Exportar respaldo</button>
-        <button type="button" class="btn" onclick="triggerImportBackup()">Importar respaldo</button>
-        <input type="file" id="import-file-input" accept="application/json" class="hidden-input" onchange="handleImportBackup(event)" />
-      </div>
-    </section>
-
-    <section class="card">
-      <div class="card-header">
-        <span id="monthly-title" class="card-title">Planeacion mensual</span>
-        <div class="month-controls">
-          <button type="button" class="btn btn-sm" id="undo-monthly-btn">Deshacer</button>
-          <button type="button" class="btn btn-sm" id="redo-monthly-btn">Rehacer</button>
-          <button type="button" class="btn" onclick="addFixedRow()">+ Rubro</button>
+    <div id="finance-view">
+      <section id="options-panel" class="card options-panel">
+        <div class="card-header">
+          <span class="card-title">Opciones y recordatorios</span>
+          <button type="button" class="btn" onclick="requestNotificationPermission()">Activar notificaciones</button>
         </div>
-      </div>
-      <table>
-        <thead>
-          <tr>
-            <th class="th-monthly col-fixed">Gastos fijos</th>
-            <th class="th-monthly col-amount">Total mensual</th>
-            <th class="th-monthly col-amount">Ingreso mensual</th>
-          </tr>
-        </thead>
-        <tbody id="monthly-body"></tbody>
-        <tfoot>
-          <tr class="summary-row">
-            <td class="summary-total-label">Total gastos</td>
-            <td id="total-expenses" class="num-format summary-expenses">$ 0</td>
-            <td id="total-income" class="num-format summary-income">$ 0</td>
-          </tr>
-          <tr class="summary-row summary-savings">
-            <td>Ahorro estimado</td>
-            <td id="estimated-savings" colspan="2" class="val-ahorro"></td>
-          </tr>
-        </tfoot>
-      </table>
-    </section>
 
-    <section class="card">
-      <div class="card-header">
-        <span id="daily-title" class="card-title">Monitoreo diario</span>
-        <div class="month-controls">
-          <span id="daily-total" class="daily-total-label">Total diario: $ 0</span>
-          <button type="button" class="btn btn-sm" id="undo-daily-btn">Deshacer</button>
-          <button type="button" class="btn btn-sm" id="redo-daily-btn">Rehacer</button>
+        <div class="option-row">
+          <label for="reminders-enabled">Recordatorios de pagos activos</label>
+          <input type="checkbox" id="reminders-enabled" onchange="toggleRemindersEnabled(this.checked)" />
         </div>
-      </div>
 
-      <div class="clock-box">
-        <span class="clock-label">Hora actual</span>
-        <span id="live-clock" class="clock-value">--:--:--</span>
-      </div>
+        <div id="notif-status" class="status-text"></div>
 
-      <table>
-        <thead>
-          <tr>
-  <th class="th-daily col-day">Dias</th>
-  <th class="th-daily col-daily-amount">Gastos Diarios</th>
-  <th class="th-daily col-item">Que compraste?</th>
-  <th class="th-daily col-daily-income">Ingreso diario</th>
-</tr>
-        </thead>
-        <tbody id="daily-body"></tbody>
-      </table>
-    </section>
-
-    <!--<section class="card">
-      <div class="card-header">
-        <span class="card-title">Consejos y asesor IA</span>
-        <button type="button" class="btn btn-primary" onclick="generateLocalTips()">Analizar</button>
-      </div>
-      <div id="local-tips" class="tips-box">
-        Pulsa Analizar para revisar tu balance mensual y diario.
-      </div>
-
-      <div class="ai-prompt-area">
-        <textarea id="ai-question" rows="2" placeholder="Escribe tu consulta financiera para el agente..."></textarea>
-        <div class="ai-actions">
-          <button type="button" class="btn" onclick="askAiAgent()">Consultar agente</button>
+        <div class="reminder-form">
+          <input type="text" id="rem-title" placeholder="Pago (ej. Internet)" />
+          <input type="date" id="rem-date" />
+          <input type="time" id="rem-time" value="09:00" />
+          <button type="button" class="btn btn-primary" onclick="addReminder()">Agregar</button>
         </div>
-        <div id="ai-response" class="ai-output"></div>
-      </div>
-    </section>
-  </div> -->
+
+        <div id="reminder-list" class="reminder-list"></div>
+
+        <div class="option-row backup-row">
+          <button type="button" class="btn" onclick="exportLocalBackup()">Exportar respaldo</button>
+          <button type="button" class="btn" onclick="triggerImportBackup()">Importar respaldo</button>
+          <input type="file" id="import-file-input" accept="application/json" class="hidden-input" onchange="handleImportBackup(event)" />
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <span id="monthly-title" class="card-title">Planeacion mensual</span>
+          <div class="month-controls">
+            <button type="button" class="btn btn-sm" id="undo-monthly-btn">Deshacer</button>
+            <button type="button" class="btn btn-sm" id="redo-monthly-btn">Rehacer</button>
+            <button type="button" class="btn" onclick="addFixedRow()">+ Rubro</button>
+          </div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th class="th-monthly col-fixed">Gastos fijos</th>
+              <th class="th-monthly col-amount">Total mensual</th>
+              <th class="th-monthly col-amount">Ingreso mensual</th>
+            </tr>
+          </thead>
+          <tbody id="monthly-body"></tbody>
+          <tfoot>
+            <tr class="summary-row">
+              <td class="summary-total-label">Total gastos</td>
+              <td id="total-expenses" class="num-format summary-expenses">$ 0</td>
+              <td id="total-income" class="num-format summary-income">$ 0</td>
+            </tr>
+            <tr class="summary-row summary-savings">
+              <td>Ahorro</td>
+              <td id="estimated-savings" colspan="2" class="val-ahorro"></td>
+            </tr>
+          </tfoot>
+        </table>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <span id="daily-title" class="card-title">Monitoreo diario</span>
+          <div class="month-controls">
+            <span id="daily-total" class="daily-total-label">Total diario: $ 0</span>
+            <button type="button" class="btn btn-sm" id="undo-daily-btn">Deshacer</button>
+            <button type="button" class="btn btn-sm" id="redo-daily-btn">Rehacer</button>
+          </div>
+        </div>
+
+        <div class="clock-box">
+          <span class="clock-label">Hora actual</span>
+          <span id="live-clock" class="clock-value">--:--:--</span>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+    <th class="th-daily col-day">Dias</th>
+    <th class="th-daily col-daily-amount">Gastos Diarios</th>
+    <th class="th-daily col-item">Que compraste?</th>
+    <th class="th-daily col-daily-income">Ingreso diario</th>
+  </tr>
+          </thead>
+          <tbody id="daily-body"></tbody>
+        </table>
+      </section>
+
+      <!--<section class="card">
+        <div class="card-header">
+          <span class="card-title">Consejos y asesor IA</span>
+          <button type="button" class="btn btn-primary" onclick="generateLocalTips()">Analizar</button>
+        </div>
+        <div id="local-tips" class="tips-box">
+          Pulsa Analizar para revisar tu balance mensual y diario.
+        </div>
+
+        <div class="ai-prompt-area">
+          <textarea id="ai-question" rows="2" placeholder="Escribe tu consulta financiera para el agente..."></textarea>
+          <div class="ai-actions">
+            <button type="button" class="btn" onclick="askAiAgent()">Consultar agente</button>
+          </div>
+          <div id="ai-response" class="ai-output"></div>
+        </div>
+      </section>
+    </div> -->
+    </div>
+
+    <div id="business-view" class="hidden-view">
+      <section class="card">
+        <div class="card-header">
+          <span id="business-title" class="card-title">Negocio</span>
+          <span id="business-count" class="daily-total-label">0 registros</span>
+        </div>
+
+        <div class="business-kpis">
+          <div class="business-kpi">
+            <span class="business-kpi-label">Total ventas</span>
+            <span id="business-total-sales" class="business-kpi-value">$ 0</span>
+          </div>
+          <div class="business-kpi">
+            <span class="business-kpi-label">Gastos por hacer</span>
+            <span id="business-planned-expenses" class="business-kpi-value">$ 0</span>
+          </div>
+          <div class="business-kpi">
+            <span class="business-kpi-label">Gasto realizado</span>
+            <span id="business-realized-expenses" class="business-kpi-value">$ 0</span>
+          </div>
+          <div class="business-kpi business-kpi-highlight">
+            <span class="business-kpi-label">Neto (ventas - gasto realizado)</span>
+            <span id="business-net-realized" class="business-kpi-value">$ 0</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <span id="business-daily-title" class="card-title">Registro diario de negocio</span>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th class="th-daily col-day">Dias</th>
+              <th class="th-daily col-daily-amount">Ventas</th>
+              <th class="th-daily col-daily-income">Gasto por hacer</th>
+              <th class="th-daily col-item">Gasto realizado / Detalle</th>
+            </tr>
+          </thead>
+          <tbody id="business-daily-body"></tbody>
+        </table>
+      </section>
+    </div>
+  </div>
 
   <script src="appfinanzas.js"></script>
 </body>
