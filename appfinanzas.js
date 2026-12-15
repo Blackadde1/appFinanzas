@@ -689,22 +689,24 @@ function renderTotals() {
   // Casilla amarilla junto a Total gastos: Ingreso mensual - Total gastos fijos
   const disponibleTrasFijos = totalIncome - totalExpenses;
 
-  // Remanente de "Queda salario" de meses anteriores al mes actual
-  const sortedKeys = Object.keys(appState.sheets).sort();
-  let remanenteSalarioAnterior = 0;
-  for (const key of sortedKeys) {
-    if (key === appState.currentMonthKey) {
-      break;
-    }
-    const s = appState.sheets[key];
+  // "Queda salario" de una hoja: Ingreso mensual + Ingreso diario - Gastos diarios
+  const calcQuedaSalario = (s) => {
+    if (!s) return 0;
     const sIncome = (s.fixedItems || []).reduce((acc, r) => acc + (Number(r.income) || 0), 0);
     const sDaily = (s.dailyItems || []).reduce((acc, r) => acc + (Number(r.amount) || 0), 0);
     const sDailyIncome = (s.dailyItems || []).reduce((acc, r) => acc + (Number(r.income) || 0), 0);
-    remanenteSalarioAnterior += (sIncome + sDailyIncome - sDaily);
-  }
+    return sIncome + sDailyIncome - sDaily;
+  };
 
-  // Ahorro estimado total: ahorro del mes + remanente de "Queda salario" de meses anteriores
-  const ahorroEstimadoTotal = disponibleTrasFijos + remanenteSalarioAnterior;
+  // Queda salario del mes seleccionado y del mes inmediatamente anterior
+  const [curYear, curMonth] = appState.currentMonthKey.split("-").map(Number);
+  const prevDate = new Date(curYear, curMonth - 2, 1);
+  const prevKey = getMonthKey(prevDate.getFullYear(), prevDate.getMonth());
+  const quedaSalarioMesActual = calcQuedaSalario(sheet);
+  const quedaSalarioMesAnterior = calcQuedaSalario(appState.sheets[prevKey]);
+
+  // Ahorro estimado: Queda salario del mes actual + Queda salario del mes anterior
+  const ahorroEstimadoTotal = quedaSalarioMesActual + quedaSalarioMesAnterior;
 
   // Monitoreo diario independiente: Ingreso mensual + Ingreso diario - Total gastos diarios
   const restanteDiario = totalIncome + totalDailyIncome - totalDaily;
@@ -734,7 +736,7 @@ function renderTotals() {
 
     const formulaNote = document.createElement("span");
     formulaNote.className = "fixed-formula-note";
-    formulaNote.textContent = `Sobró del mes (${formatCOP(disponibleTrasFijos)}) + Quedó del mes anterior (${formatCOP(remanenteSalarioAnterior)})`;
+    formulaNote.textContent = `Queda salario del mes (${formatCOP(quedaSalarioMesActual)}) + Queda salario del mes anterior (${formatCOP(quedaSalarioMesAnterior)})`;
 
     elEstimatedSavings.appendChild(amountSpan);
     elEstimatedSavings.appendChild(badge);
