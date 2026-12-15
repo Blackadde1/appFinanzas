@@ -146,9 +146,16 @@
             <span id="business-total-sales" class="business-kpi-value">$ 0</span>
           </div>
           <div class="business-kpi">
-            <span class="business-kpi-label">Gastos por hacer</span>
-            <span id="business-planned-expenses" class="business-kpi-value">$ 0</span>
-          </div>
+          <span class="business-kpi-label">Presupuesto</span>
+          <input
+            type="text"
+            id="business-budget-input"
+            inputmode="numeric"
+            class="business-kpi-value business-kpi-input"
+            value="$ 0"
+            aria-label="Presupuesto del negocio"
+          />
+        </div>
           <div class="business-kpi">
             <span class="business-kpi-label">Gasto realizado</span>
             <span id="business-realized-expenses" class="business-kpi-value">$ 0</span>
@@ -166,14 +173,16 @@
         </div>
 
         <table>
-          <thead>
-            <tr>
-              <th class="th-daily col-day">Dias</th>
-              <th class="th-daily col-daily-amount">Ventas</th>
-              <th class="th-daily col-daily-income">Gasto por hacer</th>
-              <th class="th-daily col-item">Gasto realizado / Detalle</th>
-            </tr>
-          </thead>
+          <table>
+        <thead>
+          <tr>
+            <th class="th-daily col-day">Dias</th>
+            <th class="th-daily col-daily-amount">Ventas</th>
+            <th class="th-daily col-daily-amount">Gastos</th>
+          </tr>
+        </thead>
+        <tbody id="business-daily-body"></tbody>
+      </table>
           <tbody id="business-daily-body"></tbody>
         </table>
       </section>

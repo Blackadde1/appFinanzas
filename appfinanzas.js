@@ -1155,12 +1155,35 @@ function renderBusinessView() {
 
   const tbody = document.getElementById("business-daily-body");
   const salesEl = document.getElementById("business-total-sales");
-  const plannedEl = document.getElementById("business-planned-expenses");
   const realizedEl = document.getElementById("business-realized-expenses");
   const netEl = document.getElementById("business-net-realized");
   const countEl = document.getElementById("business-count");
+  const budgetInput = document.getElementById("business-budget-input");
 
   if (!tbody) return;
+
+  const currentBudget = Number(sheet.businessBudget) || 0;
+  if (budgetInput && document.activeElement !== budgetInput) {
+    budgetInput.value = formatCOP(currentBudget);
+    budgetInput.onfocus = () => {
+      budgetInput.value = currentBudget ? String(currentBudget) : "";
+    };
+    budgetInput.oninput = (e) => {
+      sheet.businessBudget = parseRawNumber(e.target.value);
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (err) {
+        console.error("No se pudo guardar en localStorage:", err);
+      }
+      renderTotals();
+    };
+    budgetInput.onblur = (e) => {
+      const val = parseRawNumber(e.target.value);
+      sheet.businessBudget = val;
+      e.target.value = formatCOP(val);
+      saveState();
+    };
+  }
 
   let totalSales = 0;
   let plannedExpenses = 0;

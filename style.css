@@ -634,3 +634,14 @@ body.dark-mode .fixed-formula-note {
   text-align: right;
 
 }
+
+.business-kpi-input {
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  padding: 0;
+  outline: none;
+  text-align: left;
+}
