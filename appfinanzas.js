@@ -104,6 +104,7 @@ function saveState() {
     console.error("No se pudo guardar en localStorage:", err);
   }
   renderTotals();
+  renderBusinessTotals();
 }
 
 function getCurrentSheet() {
@@ -202,6 +203,10 @@ function updateHistoryButtons() {
 }
 
 function resetSheetToDefaults() {
+  if (appState.view === "business") {
+    resetBusinessToDefaults();
+    return;
+  }
   const confirmed = window.confirm(
     "¿Seguro que deseas vaciar y restablecer a predeterminado los valores y colores de las celdas de este mes?"
   );
@@ -286,6 +291,10 @@ function renderMonthSelector() {
   const sheet = getCurrentSheet();
   document.getElementById("monthly-title").textContent = `Planeacion mensual - ${sheet.label}`;
   document.getElementById("daily-title").textContent = `Monitoreo diario - ${sheet.label}`;
+  const bizTitle = document.getElementById("biz-title");
+  if (bizTitle) bizTitle.textContent = `Negocio - ${sheet.label}`;
+  const bizDailyTitle = document.getElementById("biz-daily-title");
+  if (bizDailyTitle) bizDailyTitle.textContent = `Registro diario de negocio - ${sheet.label}`;
 }
 
 function switchMonth(key) {
@@ -1041,12 +1050,187 @@ async function askAiAgent() {
     "Modo local activo: para respuestas de IA en tiempo real, conecta este boton a tu endpoint backend con tu clave de API pasando solo los totales del mes y tu consulta.";
 }
 
+/* ===================== NEGOCIO ===================== */
+
+function getBusiness(sheet) {
+  if (!sheet.business || typeof sheet.business !== "object") {
+    sheet.business = {};
+  }
+  const b = sheet.business;
+  b.budget = Number(b.budget) || 0;
+
+  const total = getDaysInMonth(sheet.year, sheet.monthIndex);
+  const short = MONTH_SHORT[sheet.monthIndex];
+  const prev = Array.isArray(b.days) ? b.days : [];
+  if (prev.length !== total) {
+    b.days = Array.from({ length: total }, (_, idx) => ({
+      day: `${String(idx + 1).padStart(2, "0")}-${short}`,
+      sales: Number((prev[idx] || {}).sales) || 0,
+      expense: Number((prev[idx] || {}).expense) || 0
+    }));
+  }
+  return b;
+}
+
+function applyView() {
+  const isBusiness = appState.view === "business";
+  const finance = document.getElementById("finance-view");
+  const business = document.getElementById("business-view");
+  if (finance) finance.classList.toggle("hidden-view", isBusiness);
+  if (business) business.classList.toggle("hidden-view", !isBusiness);
+
+  const btn = document.getElementById("view-toggle-btn");
+  if (btn) {
+    btn.textContent = isBusiness ? "Finanzas" : "Negocio";
+    btn.classList.toggle("btn-primary", isBusiness);
+  }
+}
+
+function toggleView() {
+  appState.view = appState.view === "business" ? "finance" : "business";
+  saveState();
+  renderBusiness();
+  applyView();
+}
+
+function addBusinessAmount(dayIndex, field) {
+  const b = getBusiness(getCurrentSheet());
+  const row = b.days[dayIndex];
+  if (!row) return;
+
+  const label = field === "sales" ? "Venta a sumar en pesos:" : "Gasto a sumar en pesos:";
+  const rawInput = window.prompt(label, "");
+  if (rawInput === null) return;
+
+  const cleanNum = parseFloat(String(rawInput).replace(/[^0-9.-]/g, ""));
+  if (Number.isNaN(cleanNum)) return;
+
+  row[field] = (Number(row[field]) || 0) + cleanNum;
+  saveState();
+  renderBusinessDaily();
+}
+
+function buildBusinessAmountCell(dayIndex, field) {
+  const td = document.createElement("td");
+  const wrap = document.createElement("div");
+  wrap.className = "daily-cell-wrap";
+
+  const input = document.createElement("input");
+  input.type = "text";
+  input.inputMode = "numeric";
+  input.value = formatInputNumber(getBusiness(getCurrentSheet()).days[dayIndex][field]);
+  input.onfocus = () => {
+    const val = getBusiness(getCurrentSheet()).days[dayIndex][field];
+    input.value = val ? String(val) : "";
+  };
+  input.oninput = (e) => {
+    getBusiness(getCurrentSheet()).days[dayIndex][field] = parseRawNumber(e.target.value);
+    saveState();
+  };
+  input.onblur = (e) => {
+    const val = parseRawNumber(e.target.value);
+    getBusiness(getCurrentSheet()).days[dayIndex][field] = val;
+    e.target.value = formatInputNumber(val);
+    saveState();
+  };
+
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "daily-add-btn";
+  btn.textContent = "+";
+  btn.title = field === "sales" ? "Sumar venta" : "Sumar gasto";
+  btn.onclick = () => addBusinessAmount(dayIndex, field);
+
+  wrap.appendChild(input);
+  wrap.appendChild(btn);
+  td.appendChild(wrap);
+  return td;
+}
+
+function renderBusinessDaily() {
+  const tbody = document.getElementById("biz-body");
+  if (!tbody) return;
+  const b = getBusiness(getCurrentSheet());
+  tbody.innerHTML = "";
+
+  b.days.forEach((row, index) => {
+    const tr = document.createElement("tr");
+
+    const tdDay = document.createElement("td");
+    const spanDay = document.createElement("span");
+    spanDay.className = "day-label";
+    spanDay.textContent = row.day;
+    tdDay.appendChild(spanDay);
+
+    tr.appendChild(tdDay);
+    tr.appendChild(buildBusinessAmountCell(index, "sales"));
+    tr.appendChild(buildBusinessAmountCell(index, "expense"));
+    tbody.appendChild(tr);
+  });
+
+  renderBusinessTotals();
+}
+
+function renderBusinessBudget() {
+  const input = document.getElementById("biz-budget");
+  if (!input) return;
+  const b = getBusiness(getCurrentSheet());
+  input.value = formatCOP(b.budget);
+  input.onfocus = () => {
+    input.value = b.budget ? String(b.budget) : "";
+  };
+  input.oninput = (e) => {
+    b.budget = parseRawNumber(e.target.value);
+    saveState();
+  };
+  input.onblur = (e) => {
+    b.budget = parseRawNumber(e.target.value);
+    e.target.value = formatCOP(b.budget);
+    saveState();
+  };
+}
+
+function renderBusinessTotals() {
+  const elSales = document.getElementById("biz-total-sales");
+  if (!elSales) return;
+  const b = getBusiness(getCurrentSheet());
+
+  const totalSales = b.days.reduce((acc, r) => acc + (Number(r.sales) || 0), 0);
+  const totalExpense = b.days.reduce((acc, r) => acc + (Number(r.expense) || 0), 0);
+  const records = b.days.filter((r) => (Number(r.sales) || 0) !== 0 || (Number(r.expense) || 0) !== 0).length;
+
+  elSales.textContent = formatCOP(totalSales);
+  document.getElementById("biz-total-expense").textContent = formatCOP(totalExpense);
+  document.getElementById("biz-net").textContent = formatCOP(totalSales - totalExpense);
+  document.getElementById("biz-count").textContent = `${records} registro${records === 1 ? "" : "s"}`;
+}
+
+function renderBusiness() {
+  renderBusinessBudget();
+  renderBusinessDaily();
+}
+
+function resetBusinessToDefaults() {
+  const confirmed = window.confirm(
+    "¿Seguro que deseas vaciar el presupuesto, las ventas y los gastos del negocio de este mes?"
+  );
+  if (!confirmed) return;
+
+  const sheet = getCurrentSheet();
+  sheet.business = null;
+  getBusiness(sheet);
+  saveState();
+  renderBusiness();
+}
+
 function renderAll() {
   applyTheme();
   renderMonthSelector();
   renderMonthly();
   renderDaily();
   renderTotals();
+  renderBusiness();
+  applyView();
   renderOptionsState();
   bindToolbarActions();
   updateHistoryButtons();

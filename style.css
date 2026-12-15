@@ -590,3 +590,78 @@ body.dark-mode .fixed-formula-note {
 .col-item {
   width: 32%;
 }
+
+/* ===== Vista Negocio ===== */
+.hidden-view {
+  display: none;
+}
+
+#finance-view,
+#business-view {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+#business-view.hidden-view,
+#finance-view.hidden-view {
+  display: none;
+}
+
+.biz-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.biz-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+  padding: 10px 12px;
+  min-width: 0;
+}
+
+.biz-stat-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.biz-stat-value {
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  word-break: break-word;
+}
+
+.biz-stat-input {
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  padding: 0;
+}
+
+.biz-stat-net {
+  background: var(--summary-sav);
+  color: #111111;
+}
+
+.biz-stat-net .biz-stat-label {
+  color: #111111;
+}
+
+.col-biz-day {
+  width: 30%;
+}
+
+.col-biz-amount {
+  width: 35%;
+}
+
+#biz-body input {
+  text-align: right;
+}

@@ -16,6 +16,7 @@
         <button type="button" class="btn" onclick="createNextMonthSheet()">+ Mes siguiente</button>
       </div>
       <div class="month-controls">
+        <button type="button" class="btn" id="view-toggle-btn" onclick="toggleView()">Negocio</button>
         <button type="button" class="btn" id="theme-toggle-btn" onclick="toggleDarkMode()">Modo oscuro</button>
         <button type="button" class="btn" onclick="toggleOptionsPanel()">Opciones</button>
         <button type="button" class="btn" id="reset-defaults-btn">Restablecer predeterminado</button>
@@ -51,6 +52,7 @@
       </div>
     </section>
 
+    <div id="finance-view">
     <section class="card">
       <div class="card-header">
         <span id="monthly-title" class="card-title">Planeacion mensual</span>
@@ -111,6 +113,51 @@
       </table>
     </section>
 
+    </div>
+
+    <div id="business-view" class="hidden-view">
+      <section class="card">
+        <div class="card-header">
+          <span id="biz-title" class="card-title">Negocio</span>
+          <span id="biz-count" class="daily-total-label">0 registros</span>
+        </div>
+        <div class="biz-stats">
+          <div class="biz-stat">
+            <span class="biz-stat-label">Total ventas</span>
+            <span id="biz-total-sales" class="biz-stat-value">$ 0</span>
+          </div>
+          <div class="biz-stat">
+            <span class="biz-stat-label">Presupuesto</span>
+            <input type="text" id="biz-budget" class="biz-stat-input" inputmode="numeric" placeholder="$ 0" />
+          </div>
+          <div class="biz-stat">
+            <span class="biz-stat-label">Gasto realizado</span>
+            <span id="biz-total-expense" class="biz-stat-value">$ 0</span>
+          </div>
+          <div class="biz-stat biz-stat-net">
+            <span class="biz-stat-label">Neto (ventas - gasto)</span>
+            <span id="biz-net" class="biz-stat-value">$ 0</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <span id="biz-daily-title" class="card-title">Registro diario de negocio</span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th class="th-daily col-biz-day">Dias</th>
+              <th class="th-daily col-biz-amount">Ventas</th>
+              <th class="th-daily col-biz-amount">Gasto</th>
+            </tr>
+          </thead>
+          <tbody id="biz-body"></tbody>
+        </table>
+      </section>
+    </div>
+
     <!--<section class="card">
       <div class="card-header">
         <span class="card-title">Consejos y asesor IA</span>
@@ -128,7 +175,8 @@
         <div id="ai-response" class="ai-output"></div>
       </div>
     </section>
-  </div> -->
+  -->
+  </div>
 
   <script src="appfinanzas.js"></script>
 </body>
