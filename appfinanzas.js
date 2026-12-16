@@ -39,7 +39,8 @@ function buildDailyItems(year, monthIndex, existingDaily = []) {
       income: Number(prev.income) || 0,
       item: prev.item || "",
       color: prev.color || "",
-      entries: Array.isArray(prev.entries) ? prev.entries : []
+      entries: Array.isArray(prev.entries) ? prev.entries : [],
+      incomeEntries: Array.isArray(prev.incomeEntries) ? prev.incomeEntries : []
     };
   });
 }
@@ -494,6 +495,85 @@ function addDailyAmountValue(dayIndex) {
   renderDaily();
 }
 
+function addDailyIncomeEntry(dayIndex) {
+  const sheet = getCurrentSheet();
+  const row = sheet.dailyItems[dayIndex];
+  if (!row) return;
+
+  const labelInput = window.prompt("Etiqueta o concepto del ingreso (ej. Venta, Pago):", "");
+  if (labelInput === null) return;
+  const label = labelInput.trim();
+  if (!label) return;
+
+  const amountInput = window.prompt(`Monto en pesos para "${label}":`, "0");
+  if (amountInput === null) return;
+  const amount = parseFloat(String(amountInput).replace(/[^0-9.-]/g, "")) || 0;
+
+  recordDailyHistory();
+
+  if (!Array.isArray(row.incomeEntries)) {
+    row.incomeEntries = [];
+  }
+
+  if (row.incomeEntries.length === 0 && Number(row.income) > 0) {
+    row.incomeEntries.push({
+      id: Date.now() - 1,
+      label: "General",
+      amount: Number(row.income) || 0
+    });
+  }
+
+  row.incomeEntries.push({
+    id: Date.now() + Math.random(),
+    label,
+    amount
+  });
+
+  row.income = row.incomeEntries.reduce((acc, e) => acc + (Number(e.amount) || 0), 0);
+  saveState();
+  renderDaily();
+}
+
+function removeDailyIncomeEntry(dayIndex, entryId) {
+  const sheet = getCurrentSheet();
+  const row = sheet.dailyItems[dayIndex];
+  if (!row || !Array.isArray(row.incomeEntries)) return;
+
+  recordDailyHistory();
+
+  row.incomeEntries = row.incomeEntries.filter((entry) => entry.id !== entryId);
+  row.income = row.incomeEntries.reduce((acc, e) => acc + (Number(e.amount) || 0), 0);
+
+  saveState();
+  renderDaily();
+}
+
+function buildTagChips(entries, onRemove) {
+  const tagsRow = document.createElement("div");
+  tagsRow.className = "daily-tags-row";
+
+  entries.forEach((entry) => {
+    const chip = document.createElement("span");
+    chip.className = "daily-tag-chip";
+
+    const chipText = document.createElement("span");
+    chipText.textContent = entry.amount > 0 ? `${entry.label}: ${formatCOP(entry.amount)}` : entry.label;
+
+    const chipDel = document.createElement("button");
+    chipDel.type = "button";
+    chipDel.className = "daily-tag-remove";
+    chipDel.textContent = "x";
+    chipDel.title = "Quitar etiqueta";
+    chipDel.onclick = () => onRemove(entry.id);
+
+    chip.appendChild(chipText);
+    chip.appendChild(chipDel);
+    tagsRow.appendChild(chip);
+  });
+
+  return tagsRow;
+}
+
 function addDailyTagEntry(dayIndex) {
   const sheet = getCurrentSheet();
   const row = sheet.dailyItems[dayIndex];
@@ -660,6 +740,9 @@ function renderDaily() {
     }
 
     const tdDailyIncome = document.createElement("td");
+    const wrapIncome = document.createElement("div");
+    wrapIncome.className = "daily-cell-wrap";
+
     const inputDailyIncome = document.createElement("input");
     inputDailyIncome.type = "text";
     inputDailyIncome.inputMode = "numeric";
@@ -670,6 +753,11 @@ function renderDaily() {
     };
     inputDailyIncome.oninput = (e) => {
       sheet.dailyItems[index].income = parseRawNumber(e.target.value);
+      if (sheet.dailyItems[index].incomeEntries && sheet.dailyItems[index].incomeEntries.length) {
+        sheet.dailyItems[index].incomeEntries = [];
+        const oldTags = tdDailyIncome.querySelector(".daily-tags-row");
+        if (oldTags) oldTags.remove();
+      }
       saveState();
     };
     inputDailyIncome.onblur = (e) => {
@@ -678,7 +766,23 @@ function renderDaily() {
       e.target.value = formatInputNumber(val);
       saveState();
     };
-    tdDailyIncome.appendChild(inputDailyIncome);
+
+    const btnAddIncome = document.createElement("button");
+    btnAddIncome.type = "button";
+    btnAddIncome.className = "daily-add-btn";
+    btnAddIncome.textContent = "+";
+    btnAddIncome.title = "Agregar etiqueta y monto de ingreso";
+    btnAddIncome.onclick = () => addDailyIncomeEntry(index);
+
+    wrapIncome.appendChild(inputDailyIncome);
+    wrapIncome.appendChild(btnAddIncome);
+    tdDailyIncome.appendChild(wrapIncome);
+
+    if (Array.isArray(row.incomeEntries) && row.incomeEntries.length > 0) {
+      tdDailyIncome.appendChild(
+        buildTagChips(row.incomeEntries, (entryId) => removeDailyIncomeEntry(index, entryId))
+      );
+    }
 
     tr.appendChild(tdDay);
     tr.appendChild(tdAmount);
@@ -1066,9 +1170,15 @@ function getBusiness(sheet) {
     b.days = Array.from({ length: total }, (_, idx) => ({
       day: `${String(idx + 1).padStart(2, "0")}-${short}`,
       sales: Number((prev[idx] || {}).sales) || 0,
-      expense: Number((prev[idx] || {}).expense) || 0
+      expense: Number((prev[idx] || {}).expense) || 0,
+      salesEntries: Array.isArray((prev[idx] || {}).salesEntries) ? prev[idx].salesEntries : [],
+      expenseEntries: Array.isArray((prev[idx] || {}).expenseEntries) ? prev[idx].expenseEntries : []
     }));
   }
+  b.days.forEach((d) => {
+    if (!Array.isArray(d.salesEntries)) d.salesEntries = [];
+    if (!Array.isArray(d.expenseEntries)) d.expenseEntries = [];
+  });
   return b;
 }
 
@@ -1093,19 +1203,51 @@ function toggleView() {
   applyView();
 }
 
-function addBusinessAmount(dayIndex, field) {
+function businessEntriesKey(field) {
+  return field === "sales" ? "salesEntries" : "expenseEntries";
+}
+
+function sumEntries(entries) {
+  return entries.reduce((acc, e) => acc + (Number(e.amount) || 0), 0);
+}
+
+function addBusinessEntry(dayIndex, field) {
   const b = getBusiness(getCurrentSheet());
   const row = b.days[dayIndex];
   if (!row) return;
+  const key = businessEntriesKey(field);
 
-  const label = field === "sales" ? "Venta a sumar en pesos:" : "Gasto a sumar en pesos:";
-  const rawInput = window.prompt(label, "");
-  if (rawInput === null) return;
+  const labelText = field === "sales"
+    ? "Etiqueta o concepto de la venta (ej. Cliente, Producto):"
+    : "Etiqueta o concepto del gasto (ej. Insumos, Transporte):";
+  const labelInput = window.prompt(labelText, "");
+  if (labelInput === null) return;
+  const label = labelInput.trim();
+  if (!label) return;
 
-  const cleanNum = parseFloat(String(rawInput).replace(/[^0-9.-]/g, ""));
-  if (Number.isNaN(cleanNum)) return;
+  const amountInput = window.prompt(`Monto en pesos para "${label}":`, "0");
+  if (amountInput === null) return;
+  const amount = parseFloat(String(amountInput).replace(/[^0-9.-]/g, "")) || 0;
 
-  row[field] = (Number(row[field]) || 0) + cleanNum;
+  if (row[key].length === 0 && Number(row[field]) > 0) {
+    row[key].push({ id: Date.now() - 1, label: "General", amount: Number(row[field]) || 0 });
+  }
+  row[key].push({ id: Date.now() + Math.random(), label, amount });
+  row[field] = sumEntries(row[key]);
+
+  saveState();
+  renderBusinessDaily();
+}
+
+function removeBusinessEntry(dayIndex, field, entryId) {
+  const b = getBusiness(getCurrentSheet());
+  const row = b.days[dayIndex];
+  if (!row) return;
+  const key = businessEntriesKey(field);
+
+  row[key] = row[key].filter((e) => e.id !== entryId);
+  row[field] = sumEntries(row[key]);
+
   saveState();
   renderBusinessDaily();
 }
@@ -1114,22 +1256,30 @@ function buildBusinessAmountCell(dayIndex, field) {
   const td = document.createElement("td");
   const wrap = document.createElement("div");
   wrap.className = "daily-cell-wrap";
+  const key = businessEntriesKey(field);
+  const getRow = () => getBusiness(getCurrentSheet()).days[dayIndex];
 
   const input = document.createElement("input");
   input.type = "text";
   input.inputMode = "numeric";
-  input.value = formatInputNumber(getBusiness(getCurrentSheet()).days[dayIndex][field]);
+  input.value = formatInputNumber(getRow()[field]);
   input.onfocus = () => {
-    const val = getBusiness(getCurrentSheet()).days[dayIndex][field];
+    const val = getRow()[field];
     input.value = val ? String(val) : "";
   };
   input.oninput = (e) => {
-    getBusiness(getCurrentSheet()).days[dayIndex][field] = parseRawNumber(e.target.value);
+    const row = getRow();
+    row[field] = parseRawNumber(e.target.value);
+    if (row[key].length) {
+      row[key] = [];
+      const oldTags = td.querySelector(".daily-tags-row");
+      if (oldTags) oldTags.remove();
+    }
     saveState();
   };
   input.onblur = (e) => {
     const val = parseRawNumber(e.target.value);
-    getBusiness(getCurrentSheet()).days[dayIndex][field] = val;
+    getRow()[field] = val;
     e.target.value = formatInputNumber(val);
     saveState();
   };
@@ -1138,12 +1288,17 @@ function buildBusinessAmountCell(dayIndex, field) {
   btn.type = "button";
   btn.className = "daily-add-btn";
   btn.textContent = "+";
-  btn.title = field === "sales" ? "Sumar venta" : "Sumar gasto";
-  btn.onclick = () => addBusinessAmount(dayIndex, field);
+  btn.title = field === "sales" ? "Agregar venta con etiqueta" : "Agregar gasto con etiqueta";
+  btn.onclick = () => addBusinessEntry(dayIndex, field);
 
   wrap.appendChild(input);
   wrap.appendChild(btn);
   td.appendChild(wrap);
+
+  const entries = getRow()[key];
+  if (entries.length > 0) {
+    td.appendChild(buildTagChips(entries, (entryId) => removeBusinessEntry(dayIndex, field, entryId)));
+  }
   return td;
 }
 
