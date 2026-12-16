@@ -641,30 +641,12 @@ function renderDaily() {
 
   sheet.dailyItems.forEach((row, index) => {
     const tr = document.createElement("tr");
-    applyRowTint(tr, row.color);
 
     const tdDay = document.createElement("td");
-    const flexDay = document.createElement("div");
-    flexDay.className = "cell-flex";
-
     const spanDay = document.createElement("span");
     spanDay.className = "day-label";
     spanDay.textContent = row.day;
-
-    const colorPicker = document.createElement("input");
-    colorPicker.type = "color";
-    colorPicker.value = row.color || "#ffffff";
-    colorPicker.title = "Color del dia";
-    colorPicker.onfocus = () => recordDailyHistory();
-    colorPicker.oninput = (e) => {
-      sheet.dailyItems[index].color = e.target.value;
-      applyRowTint(tr, e.target.value);
-      saveState();
-    };
-
-    flexDay.appendChild(spanDay);
-    flexDay.appendChild(colorPicker);
-    tdDay.appendChild(flexDay);
+    tdDay.appendChild(spanDay);
 
     const tdAmount = document.createElement("td");
     const inputAmount = document.createElement("input");
